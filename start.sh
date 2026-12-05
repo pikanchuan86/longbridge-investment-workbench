@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+python3 app/refresh.py
+exec python3 app/server.py

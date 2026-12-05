@@ -1,0 +1,6 @@
+# Core runtime requires ONLY Python 3.9+ standard library (zero third-party pip packages required).
+#
+# Optional integrations:
+# - Longbridge OpenAPI CLI (`longbridge` binary in PATH) for live read-only Longbridge account/market queries
+# - futu-api>=8.0.0  # Only if brokers.futu.enabled = true in config/settings.json
+# - playwright>=1.45 # Only for running headless browser E2E tests (tests/browser_v4.py)

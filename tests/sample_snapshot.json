@@ -1,0 +1,1440 @@
+{
+  "schema_version": 4,
+  "generated_at": "2026-11-15T14:30:00+00:00",
+  "account_refreshed_at": "2026-11-15T14:30:00+00:00",
+  "account_attempted_at": "2026-11-15T14:30:00+00:00",
+  "raw": {
+    "account": {
+      "captured_at": "2026-11-15T14:30:00+00:00",
+      "attempted_at": "2026-11-15T14:30:00+00:00",
+      "module_success_at": {
+        "portfolio": "2026-11-15T14:30:00+00:00",
+        "assets": "2026-11-15T14:30:00+00:00",
+        "exchange_rates": "2026-11-15T14:30:00+00:00",
+        "orders": "2026-11-15T14:30:00+00:00"
+      },
+      "exchange_rates": {
+        "rates": [
+          {
+            "from": "USD",
+            "to": "USD",
+            "rate": "1"
+          },
+          {
+            "from": "HKD",
+            "to": "USD",
+            "rate": "0.1285"
+          }
+        ]
+      },
+      "assets": [
+        {
+          "currency": "USD",
+          "net_assets": "57400.00",
+          "total_cash": "15000.00",
+          "buy_power": "30000.00",
+          "init_margin": "14000.00",
+          "maintenance_margin": "11000.00",
+          "remaining_finance_amount": "50000.00",
+          "margin_call": "0",
+          "risk_level": "Low Risk"
+        }
+      ],
+      "portfolio": {
+        "overview": {
+          "currency": "USD",
+          "total_asset": "57400.00",
+          "market_cap": "42400.00",
+          "total_cash": "15000.00",
+          "total_pl": "2500.00",
+          "total_today_pl": "320.00",
+          "margin_call": "0",
+          "leverage_ratio": "0",
+          "risk_level": "Low Risk"
+        },
+        "holdings": [
+          {
+            "symbol": "AAPL.US",
+            "name": "Apple Inc",
+            "currency": "USD",
+            "quantity": "100",
+            "available_quantity": "100",
+            "cost_price": "195.00",
+            "market_price": "210.00",
+            "market_value": "21000.00",
+            "market_value_usd": "21000.00",
+            "prev_close": "208.50"
+          },
+          {
+            "symbol": "MSFT.US",
+            "name": "Microsoft Corp",
+            "currency": "USD",
+            "quantity": "50",
+            "available_quantity": "50",
+            "cost_price": "400.00",
+            "market_price": "420.00",
+            "market_value": "21000.00",
+            "market_value_usd": "21000.00",
+            "prev_close": "417.00"
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "name": "AAPL 270115 250 Call",
+            "currency": "USD",
+            "quantity": "2",
+            "available_quantity": "2",
+            "cost_price": "2.50",
+            "market_price": "2.50",
+            "market_value": "5.00",
+            "market_value_usd": "5.00",
+            "prev_close": null
+          }
+        ]
+      },
+      "orders": [],
+      "executions": [],
+      "fallbacks": []
+    },
+    "market_temperature": {},
+    "rates": {},
+    "rate_health": {}
+  },
+  "normalized": {
+    "account": {
+      "base_currency": "USD",
+      "rates": {
+        "USD": 1.0
+      },
+      "broker_accounts": [
+        {
+          "broker": "长桥",
+          "account_key": "longbridge",
+          "status": "ok",
+          "currency": "USD",
+          "original_currency": "USD",
+          "net_assets": 57400.0,
+          "cash": 15000.0,
+          "market_value": 42400.0,
+          "buy_power": 30000.0,
+          "initial_margin": 14000.0,
+          "maintenance_margin": 11000.0,
+          "today_pnl": 320.0,
+          "reported_total_pnl": 2500.0,
+          "unrealized_pnl_average": null,
+          "realized_pnl": null,
+          "risk_level": "Low Risk",
+          "margin_call": 0.0,
+          "data_as_of": "2026-11-15T14:30:00+00:00",
+          "last_attempt_at": "2026-11-15T14:30:00+00:00",
+          "position_pnl": null,
+          "known_position_pnl": 2500.0,
+          "unquoted_positions": [
+            "AAPL270115C250000.US"
+          ],
+          "initial_margin_gap": 0,
+          "maintenance_surplus": 46400.0,
+          "margin_buffer_pct": 80.84
+        }
+      ],
+      "net_assets": 57400.0,
+      "cash": 15000.0,
+      "market_value": 42400.0,
+      "buy_power": null,
+      "buy_power_note": "购买力与保证金仅按独立账户使用，不跨券商相抵",
+      "initial_margin": 14000.0,
+      "maintenance_margin": 11000.0,
+      "remaining_finance_amount": 50000.0,
+      "margin_call": 0.0,
+      "leverage_ratio": 0.0,
+      "risk_level": "Low Risk",
+      "accounting_version": 4,
+      "today_pnl_scope": "longbridge_account",
+      "today_pnl": 320.0,
+      "total_pnl": null,
+      "position_pnl": null,
+      "known_position_pnl": 2500.0,
+      "unquoted_positions": [
+        "AAPL270115C250000.US"
+      ],
+      "pnl_basis": "各券商持仓成本口径合计，不等同统一平均成本未实现盈亏",
+      "unrealized_pnl_average": null,
+      "realized_pnl": null,
+      "positions": [
+        {
+          "symbol": "AAPL.US",
+          "source_symbol": "AAPL.US",
+          "name": "Apple Inc",
+          "asset_type": "equity",
+          "option": null,
+          "broker": "长桥",
+          "account_key": "longbridge",
+          "quantity": 100.0,
+          "position_side": "LONG",
+          "available_quantity": 100.0,
+          "price": 210.0,
+          "cost_price": 195.0,
+          "cost_basis": "长桥持仓成本",
+          "cost_value": 19500.0,
+          "cost_value_base": 19500.0,
+          "position_pnl": 1500.0,
+          "position_pnl_base": 1500.0,
+          "unrealized_pnl": null,
+          "unrealized_pnl_base": null,
+          "unrealized_pnl_average_base": null,
+          "realized_pnl_base": null,
+          "pnl_pct": 7.6923,
+          "market_value": 21000.0,
+          "market_value_base": 21000.0,
+          "currency": "USD",
+          "valuation_status": "quoted",
+          "data_as_of": "2026-11-15T14:30:00+00:00",
+          "quote_at": null,
+          "price_basis": "券商持仓参考价；计价时段未提供",
+          "source": "Longbridge portfolio",
+          "weight_pct": 36.5854
+        },
+        {
+          "symbol": "MSFT.US",
+          "source_symbol": "MSFT.US",
+          "name": "Microsoft Corp",
+          "asset_type": "equity",
+          "option": null,
+          "broker": "长桥",
+          "account_key": "longbridge",
+          "quantity": 50.0,
+          "position_side": "LONG",
+          "available_quantity": 50.0,
+          "price": 420.0,
+          "cost_price": 400.0,
+          "cost_basis": "长桥持仓成本",
+          "cost_value": 20000.0,
+          "cost_value_base": 20000.0,
+          "position_pnl": 1000.0,
+          "position_pnl_base": 1000.0,
+          "unrealized_pnl": null,
+          "unrealized_pnl_base": null,
+          "unrealized_pnl_average_base": null,
+          "realized_pnl_base": null,
+          "pnl_pct": 5.0,
+          "market_value": 21000.0,
+          "market_value_base": 21000.0,
+          "currency": "USD",
+          "valuation_status": "quoted",
+          "data_as_of": "2026-11-15T14:30:00+00:00",
+          "quote_at": null,
+          "price_basis": "券商持仓参考价；计价时段未提供",
+          "source": "Longbridge portfolio",
+          "weight_pct": 36.5854
+        },
+        {
+          "symbol": "AAPL270115C250000.US",
+          "source_symbol": "AAPL270115C250000.US",
+          "name": "AAPL 270115 250 Call",
+          "asset_type": "option",
+          "option": {
+            "underlying": "AAPL.US",
+            "expiry": "2027-01-15",
+            "right": "call",
+            "strike": 250.0,
+            "multiplier": 100,
+            "multiplier_source": "标准美股合约假设；调整合约须核验"
+          },
+          "broker": "长桥",
+          "account_key": "longbridge",
+          "quantity": 2.0,
+          "position_side": "LONG",
+          "available_quantity": 2.0,
+          "price": null,
+          "cost_price": 2.5,
+          "cost_basis": "长桥持仓成本",
+          "cost_value": 500.0,
+          "cost_value_base": 500.0,
+          "position_pnl": null,
+          "position_pnl_base": null,
+          "unrealized_pnl": null,
+          "unrealized_pnl_base": null,
+          "unrealized_pnl_average_base": null,
+          "realized_pnl_base": null,
+          "pnl_pct": null,
+          "market_value": null,
+          "market_value_base": null,
+          "currency": "USD",
+          "valuation_status": "unquoted_option",
+          "data_as_of": "2026-11-15T14:30:00+00:00",
+          "quote_at": null,
+          "price_basis": "券商持仓接口无期权实时报价（原始字段回退为成本价且未乘合约乘数），暂不计持仓市值与浮亏",
+          "source": "Longbridge portfolio",
+          "raw_market_value": 5.0,
+          "raw_price": 2.5,
+          "weight_pct": null
+        }
+      ],
+      "orders": [],
+      "executions": [],
+      "data_as_of": "2026-11-15T14:30:00+00:00",
+      "source_trust": {
+        "status": "cached",
+        "amounts_complete": true,
+        "fresh": false,
+        "sources": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "status": "stale",
+            "data_as_of": "2026-11-15T14:30:00+00:00",
+            "age_seconds": 1728210.637807
+          }
+        ],
+        "unassigned_positions": [],
+        "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+      }
+    }
+  },
+  "quality": {
+    "status": "warn",
+    "checks": [
+      {
+        "name": "持仓市值对账",
+        "status": "warn",
+        "actual": null,
+        "expected": 42400.0,
+        "difference": 400.0,
+        "tolerance": 0.02,
+        "materiality_threshold": 212.0,
+        "formula": "Σ持仓市值 vs 账户市值；超过舍入差异须解释，百分比容差不代表一致",
+        "quoted_actual": 42000.0,
+        "unquoted_options": [
+          "AAPL270115C250000.US"
+        ],
+        "implied_unquoted_market_value": 400.0,
+        "detail": "含 1 个无实时报价期权（AAPL270115C250000.US），已排除在持仓市值合计外；账户总市值残差 400.0 为券商端隐含期权估值（非逐笔行情价）"
+      },
+      {
+        "name": "净资产粗对账",
+        "status": "pass",
+        "actual": 57400.0,
+        "expected": 57400.0,
+        "difference": 0.0,
+        "tolerance": 0.02,
+        "materiality_threshold": 574.0,
+        "formula": "现金 + 证券市值（其他资产/负债须由券商明细解释）"
+      },
+      {
+        "name": "汇率覆盖",
+        "status": "pass",
+        "missing": [],
+        "formula": "所有持仓币种可换算至基准币种"
+      },
+      {
+        "name": "分券商持仓对账",
+        "status": "warn",
+        "actual": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "calculated": null,
+            "quoted_calculated": 42000.0,
+            "stated": 42400.0,
+            "difference": 400.0,
+            "signed_difference": 400.0,
+            "unquoted_options": [
+              "AAPL270115C250000.US"
+            ],
+            "implied_unquoted_market_value": 400.0,
+            "tolerance": 0.02,
+            "materiality_threshold": 212.0,
+            "status": "warn",
+            "reconciliation_state": "unquoted_option_gap",
+            "explanation": "含 1 个无实时报价期权（AAPL270115C250000.US），未按成本价或漏乘乘数伪造市值；已报价持仓合计与券商概览总市值差额 400.0 USD 为券商端隐含期权估值（反推残差，非逐笔实时行情）",
+            "bridge": {
+              "cash": 15000.0,
+              "reported_market_value": 42400.0,
+              "position_market_value": null,
+              "reported_net_assets": 57400.0,
+              "positions_plus_cash": null,
+              "quoted_position_market_value": 42000.0,
+              "unquoted_options": [
+                "AAPL270115C250000.US"
+              ],
+              "implied_unquoted_market_value": 400.0
+            }
+          }
+        ],
+        "formula": "分别核对长桥、富途持仓市值，避免合并后相互抵消误差"
+      },
+      {
+        "name": "券商账户时效",
+        "status": "warn",
+        "actual": [
+          {
+            "broker": "长桥",
+            "status": "ok",
+            "data_as_of": "2026-11-15T14:30:00+00:00",
+            "age_seconds": 1728210.638892
+          }
+        ],
+        "formula": "检查账户查询是否成功；查询时间不等于行情时间，缓存保留原始成功时间"
+      },
+      {
+        "name": "持仓盈亏对账",
+        "status": "warn",
+        "actual": null,
+        "expected": null,
+        "difference": null,
+        "tolerance": 0.02,
+        "formula": "各持仓盈亏合计 = 各账户持仓盈亏合计；不同成本口径明确标注，不与已实现盈亏混算",
+        "known_actual": 2500.0,
+        "unquoted_options": [
+          "AAPL270115C250000.US"
+        ],
+        "detail": "含 1 个无实时报价期权（AAPL270115C250000.US），总持仓盈亏暂不合计；已报价持仓盈亏为 2500.0"
+      },
+      {
+        "name": "期权合约识别",
+        "status": "pass",
+        "actual": [],
+        "formula": "仅自动解析标准美股格式；未知合约或方向冲突需要在券商核验"
+      },
+      {
+        "name": "数据接口完整性",
+        "status": "pass",
+        "error_count": 0
+      },
+      {
+        "name": "市场评分层覆盖",
+        "status": "pass",
+        "actual": 4,
+        "expected": 4,
+        "formula": "估值、利率、趋势、情绪四层均有数据"
+      },
+      {
+        "name": "利率数据时效",
+        "status": "pass",
+        "actual": {
+          "us10y": {
+            "source": "FRED DGS10",
+            "series_id": "DGS10",
+            "last_date": "2026-11-13",
+            "business_days_old": 1,
+            "status": "pass"
+          },
+          "real10y": {
+            "source": "FRED DFII10",
+            "series_id": "DFII10",
+            "last_date": "2026-11-13",
+            "business_days_old": 1,
+            "status": "pass"
+          },
+          "high_yield_spread": {
+            "source": "FRED BAMLH0A0HYM2",
+            "series_id": "BAMLH0A0HYM2",
+            "last_date": "2026-11-13",
+            "business_days_old": 1,
+            "status": "pass"
+          }
+        },
+        "formula": "最新值距今不超过两个交易日",
+        "stale": []
+      },
+      {
+        "name": "期权行情数据",
+        "status": "warn",
+        "actual": "degraded",
+        "detail": "演示模式未连接实时期权行情（无外部调用）。",
+        "formula": "实时报价、Greeks 与流动性可取得"
+      },
+      {
+        "name": "个股机会数据",
+        "status": "pass",
+        "actual": "ok",
+        "formula": "演示数据样例"
+      }
+    ]
+  },
+  "risk": {
+    "cash_pct": 26.13,
+    "gross_exposure": null,
+    "known_gross_exposure": 42000.0,
+    "hhi": null,
+    "implicit_leverage": null,
+    "margin_buffer_pct": null,
+    "margin_buffer_basis": "最紧独立账户（仅有效未过期数据）",
+    "broker_margin": [
+      {
+        "broker": "长桥",
+        "account_key": "longbridge",
+        "status": "ok",
+        "currency": "USD",
+        "original_currency": "USD",
+        "net_assets": 57400.0,
+        "cash": 15000.0,
+        "market_value": 42400.0,
+        "buy_power": 30000.0,
+        "initial_margin": 14000.0,
+        "maintenance_margin": 11000.0,
+        "today_pnl": 320.0,
+        "reported_total_pnl": 2500.0,
+        "unrealized_pnl_average": null,
+        "realized_pnl": null,
+        "risk_level": "Low Risk",
+        "margin_call": 0.0,
+        "data_as_of": "2026-11-15T14:30:00+00:00",
+        "last_attempt_at": "2026-11-15T14:30:00+00:00",
+        "position_pnl": null,
+        "known_position_pnl": 2500.0,
+        "unquoted_positions": [
+          "AAPL270115C250000.US"
+        ],
+        "initial_margin_gap": 0,
+        "maintenance_surplus": 46400.0,
+        "margin_buffer_pct": 80.84
+      }
+    ],
+    "margin_buffer_account": null,
+    "source_trust": {
+      "status": "cached",
+      "amounts_complete": true,
+      "fresh": false,
+      "sources": [
+        {
+          "broker": "长桥",
+          "account_key": "longbridge",
+          "status": "stale",
+          "data_as_of": "2026-11-15T14:30:00+00:00",
+          "age_seconds": 1728210.638058
+        }
+      ],
+      "unassigned_positions": [],
+      "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+    },
+    "margin_amounts_complete": true,
+    "margin_data_complete": false,
+    "position_metrics": [
+      {
+        "symbol": "AAPL.US",
+        "cluster": "大型科技平台",
+        "weight_pct": 36.5854,
+        "beta_spy": 1.103,
+        "beta_spy_sample_count": 43,
+        "beta_spy_last_paired_date": "2026-10-30",
+        "volatility_pct": 2.77,
+        "max_drawdown_pct": -1.11
+      },
+      {
+        "symbol": "MSFT.US",
+        "cluster": "大型科技平台",
+        "weight_pct": 36.5854,
+        "beta_spy": 1.052,
+        "beta_spy_sample_count": 43,
+        "beta_spy_last_paired_date": "2026-10-30",
+        "volatility_pct": 2.58,
+        "max_drawdown_pct": -1.06
+      },
+      {
+        "symbol": "AAPL270115C250000.US",
+        "cluster": "大型科技平台",
+        "weight_pct": null,
+        "beta_spy": null,
+        "beta_spy_sample_count": 0,
+        "beta_spy_last_paired_date": null,
+        "volatility_pct": null,
+        "max_drawdown_pct": null
+      }
+    ],
+    "clusters": [
+      {
+        "cluster": "大型科技平台",
+        "value": 42000.0,
+        "weight_pct": 73.17
+      }
+    ],
+    "risk_factors": [
+      {
+        "name": "大型科技平台",
+        "weight_pct": 73.17
+      }
+    ],
+    "options": [
+      {
+        "symbol": "AAPL270115C250000.US",
+        "underlying": "AAPL.US",
+        "right": "call",
+        "quantity": 2.0,
+        "multiplier": 100,
+        "strike": 250.0,
+        "expiry": "2027-01-15",
+        "days_to_expiry": 41,
+        "short": false,
+        "account_key": "longbridge",
+        "broker": "长桥",
+        "notional_base": 50000.0,
+        "cost_value_base": 500.0,
+        "market_value_base": null,
+        "valuation_status": "unquoted_option",
+        "expiry_warning": false,
+        "coverage": "买方：最大权利金损失需按成本复核"
+      }
+    ],
+    "short_put_assignment_notional": 0,
+    "stress_tests": [
+      {
+        "name": "纳指回撤 10%",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -4620.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -11.0,
+            "impact": -2310.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -11.0,
+            "impact": -2310.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -11.0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      },
+      {
+        "name": "半导体回撤 20%",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -3360.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -8.0,
+            "impact": -1680.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -8.0,
+            "impact": -1680.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -8.0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      },
+      {
+        "name": "风险资产急跌",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -6300.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -15.0,
+            "impact": -3150.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -15.0,
+            "impact": -3150.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -15.0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      },
+      {
+        "name": "当前持仓整体下跌 10%",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -4200.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -10.0,
+            "impact": -2100.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -10.0,
+            "impact": -2100.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -10.0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      },
+      {
+        "name": "当前持仓整体下跌 20%",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -8400.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -20.0,
+            "impact": -4200.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -20.0,
+            "impact": -4200.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -20.0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      },
+      {
+        "name": "当前持仓整体下跌 30%",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -12600.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -30.0,
+            "impact": -6300.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -30.0,
+            "impact": -6300.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -30.0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      },
+      {
+        "name": "AAPL.US 单独下跌 20%",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -4200.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -20.0,
+            "impact": -4200.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": 0,
+            "impact": 0.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -20.0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      },
+      {
+        "name": "MSFT.US 单独下跌 20%",
+        "status": "partial",
+        "source_trust": {
+          "status": "cached",
+          "amounts_complete": true,
+          "fresh": false,
+          "sources": [
+            {
+              "broker": "长桥",
+              "account_key": "longbridge",
+              "status": "stale",
+              "data_as_of": "2026-11-15T14:30:00+00:00",
+              "age_seconds": 1728210.638058
+            }
+          ],
+          "unassigned_positions": [],
+          "note": "缓存金额仅供参考；数据齐全不代表本轮成功同步"
+        },
+        "estimated_pnl": null,
+        "known_equity_pnl": -4200.0,
+        "estimated_nav_change_pct": null,
+        "breakdown": [
+          {
+            "symbol": "AAPL.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": 0,
+            "impact": 0.0
+          },
+          {
+            "symbol": "MSFT.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": -20.0,
+            "impact": -4200.0
+          },
+          {
+            "symbol": "AAPL270115C250000.US",
+            "account_key": "longbridge",
+            "cluster": "大型科技平台",
+            "shock_pct": 0,
+            "impact": null,
+            "reason": "缺少期权重估数据，未纳入即时压力合计"
+          }
+        ],
+        "broker_impacts": [
+          {
+            "broker": "长桥",
+            "account_key": "longbridge",
+            "source_status": "ok",
+            "status": "partial",
+            "estimated_pnl": null,
+            "net_assets_after": null,
+            "maintenance_surplus_after": null
+          }
+        ],
+        "assumption": "价格冲击假设，非预测；维持保证金固定为当前值，不代表真实强平阈值"
+      }
+    ],
+    "warnings": [
+      {
+        "level": "medium",
+        "message": "风险估算含缓存或过期账户数据，请恢复连接后复核"
+      },
+      {
+        "level": "medium",
+        "message": "期权持仓缺少实时报价（AAPL270115C250000.US），总敞口与杠杆暂不合并估算"
+      },
+      {
+        "level": "high",
+        "symbol": "AAPL.US",
+        "message": "AAPL.US 合计敞口占净资产 36.6%"
+      },
+      {
+        "level": "high",
+        "symbol": "MSFT.US",
+        "message": "MSFT.US 合计敞口占净资产 36.6%"
+      },
+      {
+        "level": "high",
+        "message": "大型科技平台 风险簇 73.2%"
+      }
+    ]
+  },
+  "watchlist": {
+    "quotes": [
+      {
+        "symbol": "AAPL.US",
+        "last": "210.00"
+      },
+      {
+        "symbol": "MSFT.US",
+        "last": "420.00"
+      },
+      {
+        "symbol": "SPY.US",
+        "last": "580.00"
+      },
+      {
+        "symbol": "QQQ.US",
+        "last": "495.00"
+      }
+    ],
+    "valuation": [
+      {
+        "symbol": "AAPL.US",
+        "pe": "29.5",
+        "pb": "41.0",
+        "ytd_change_rate": "14.2"
+      },
+      {
+        "symbol": "MSFT.US",
+        "pe": "32.1",
+        "pb": "11.8",
+        "ytd_change_rate": "16.5"
+      }
+    ]
+  },
+  "market_score": {
+    "score": 62.5,
+    "label": "中性区域，保持选择性",
+    "method": "四层透明规则；缺失层按可用权重重新归一化，不预测短期涨跌。",
+    "available_weight": 1.0,
+    "components": [
+      {
+        "name": "美股估值温度",
+        "layer": "valuation",
+        "raw": 38.0,
+        "score": 62.0,
+        "weight": 0.3,
+        "effective_weight": 0.3,
+        "rule": "估值温度越低，买点评分越高",
+        "source": "Demo synthetic"
+      },
+      {
+        "name": "美债与实际利率",
+        "layer": "rates",
+        "raw": 4.2,
+        "score": 45.0,
+        "weight": 0.2,
+        "effective_weight": 0.2,
+        "rule": "名义/实际利率越高，估值承压越大",
+        "source": "FRED DGS10 + DFII10"
+      },
+      {
+        "name": "SPY/QQQ 长期趋势位置",
+        "layer": "trend",
+        "raw": null,
+        "score": 74.0,
+        "weight": 0.25,
+        "effective_weight": 0.25,
+        "rule": "相对 200 日趋势偏离分位越低，逆向买点评分越高",
+        "source": "Demo synthetic"
+      },
+      {
+        "name": "情绪与 VIX",
+        "layer": "sentiment",
+        "raw": 48.0,
+        "score": 65.6,
+        "weight": 0.25,
+        "effective_weight": 0.25,
+        "rule": "情绪越冷、VIX 越极端，逆向买点评分越高",
+        "source": "Demo synthetic"
+      }
+    ]
+  },
+  "market_backtest": {
+    "observations": 120,
+    "model": "trend_temperature_proxy_v1",
+    "label": "两因子代理回放",
+    "validates_current_model": false,
+    "warning": "本回放仅使用 SPY 趋势与综合温度，不能验证上方四因子评分；样本重叠且未计交易成本，不能当作预测能力。",
+    "buckets": [
+      {
+        "score_bucket": "40-60",
+        "forward": {
+          "21": {
+            "count": 40,
+            "average_return_pct": 1.2,
+            "positive_rate_pct": 60.0
+          },
+          "63": {
+            "count": 40,
+            "average_return_pct": 3.5,
+            "positive_rate_pct": 65.0
+          },
+          "126": {
+            "count": 40,
+            "average_return_pct": 6.8,
+            "positive_rate_pct": 70.0
+          },
+          "252": {
+            "count": 40,
+            "average_return_pct": 11.4,
+            "positive_rate_pct": 75.0
+          }
+        }
+      }
+    ]
+  },
+  "stock_opportunities": {
+    "status": "ok",
+    "captured_at": "2026-11-15T14:30:00+00:00",
+    "definition": {
+      "large_order": "单笔或同秒同价同方向拆单金额 >= 动态门槛",
+      "buy_proxy": "逐笔成交 direction=Up（上涨成交代理）",
+      "confirmation": "大笔买入异动 + 买方大单占比 + 大单资金流入占比三重确认",
+      "min_notional": 100000,
+      "dynamic_percentile": 0.95
+    },
+    "candidates": [
+      {
+        "symbol": "AAPL.US",
+        "name": "Apple Inc",
+        "price": 210.0,
+        "change_pct": 0.72,
+        "anomaly_count": 3,
+        "event_sizes": [
+          "大笔买入"
+        ],
+        "large_notional_threshold": 250000,
+        "adv20_turnover": 12000000000,
+        "adv_ratio_pct": 0.05,
+        "sample_pctl_notional": 210000,
+        "large_buy_count": 8,
+        "large_sell_count": 2,
+        "super_large_buy_count": 2,
+        "exceptional_large_buy_count": 0,
+        "sample_trades": 500,
+        "large_buy_share_pct": 80.0,
+        "large_capital_buy_share_pct": 76.5,
+        "signal": "confirmed",
+        "label": "演示买盘样本",
+        "signal_score": 78.5,
+        "latest_event_at": "2026-11-15T14:30:00+00:00",
+        "event_session": "2026-11-15",
+        "quote_at": "2026-11-15T14:30:00+00:00",
+        "entry_price": 210.0,
+        "entry_at": "2026-11-15T14:30:00+00:00",
+        "event_stale": false
+      }
+    ],
+    "limitations": [
+      "虚构演示数据，仅用于界面与流程体验。"
+    ]
+  },
+  "options": {
+    "status": "degraded",
+    "captured_at": "2026-11-15T14:30:00+00:00",
+    "quote_status": {
+      "checked_at": "2026-11-15T14:30:00+00:00",
+      "status": "denied",
+      "error_kind": "permission_denied",
+      "error_code": "301604"
+    },
+    "universe": {
+      "contracts_scanned": 0
+    },
+    "value_call_method": {
+      "name": "长期 LEAPS Long Call 研究模板",
+      "coverage": "通用中长期买方 Call 筛选模板。",
+      "author_rules": [
+        "核心仓位以正股为主，期权控制小仓位。"
+      ],
+      "system_proxies": "8% 60日回撤或 5% 20日跌幅为可配置研究代理。",
+      "primary_sources": []
+    },
+    "opportunities": [],
+    "value_call_candidates": [],
+    "straddle_candidates": [],
+    "tenbagger_candidates": [],
+    "limitations": [
+      "演示模式未连接实时期权行情（无外部调用）。"
+    ]
+  },
+  "decisions": {
+    "count": 0,
+    "violation_count": 0,
+    "recent": []
+  },
+  "signal_performance": {
+    "audit": {
+      "version": 4,
+      "legacy_unverified": 0,
+      "rejected_events": 0,
+      "as_of": "2026-11-15T14:30:00+00:00"
+    },
+    "stock": {
+      "total": 25,
+      "by_signal": {},
+      "windows": {
+        "1": {
+          "complete": 25
+        },
+        "5": {
+          "complete": 20
+        },
+        "20": {
+          "complete": 10
+        }
+      },
+      "limitations": [
+        "演示样本统计"
+      ]
+    }
+  },
+  "nav_history": {
+    "window_days": 365,
+    "window_start": "2025-11-15",
+    "window_end": "2026-11-15",
+    "series_scope": "长桥（演示账户）",
+    "account_scope": [
+      "USD",
+      [
+        [
+          "长桥",
+          "longbridge",
+          "USD"
+        ]
+      ]
+    ],
+    "points": [
+      {
+        "day": "2026-10-27",
+        "net_assets": 55000.0
+      },
+      {
+        "day": "2026-10-28",
+        "net_assets": 55235.34
+      },
+      {
+        "day": "2026-10-29",
+        "net_assets": 55453.46
+      },
+      {
+        "day": "2026-10-30",
+        "net_assets": 55639.87
+      },
+      {
+        "day": "2026-10-31",
+        "net_assets": 55785.08
+      },
+      {
+        "day": "2026-11-01",
+        "net_assets": 55886.1
+      },
+      {
+        "day": "2026-11-02",
+        "net_assets": 55946.93
+      },
+      {
+        "day": "2026-11-03",
+        "net_assets": 55977.9
+      },
+      {
+        "day": "2026-11-04",
+        "net_assets": 55994.06
+      },
+      {
+        "day": "2026-11-05",
+        "net_assets": 56012.79
+      },
+      {
+        "day": "2026-11-06",
+        "net_assets": 56051.1
+      },
+      {
+        "day": "2026-11-07",
+        "net_assets": 56122.85
+      },
+      {
+        "day": "2026-11-08",
+        "net_assets": 56236.67
+      },
+      {
+        "day": "2026-11-09",
+        "net_assets": 56394.53
+      },
+      {
+        "day": "2026-11-10",
+        "net_assets": 56591.45
+      },
+      {
+        "day": "2026-11-11",
+        "net_assets": 56816.26
+      },
+      {
+        "day": "2026-11-12",
+        "net_assets": 57053.43
+      },
+      {
+        "day": "2026-11-13",
+        "net_assets": 57285.45
+      },
+      {
+        "day": "2026-11-14",
+        "net_assets": 57495.63
+      },
+      {
+        "day": "2026-11-15",
+        "net_assets": 57670.72
+      }
+    ],
+    "reference_points": [],
+    "historical_scopes": [],
+    "peak": 57670.72,
+    "current_drawdown_pct": -0.4,
+    "asset_change_pct": 4.36,
+    "days": 20,
+    "observed_start": "2026-10-27",
+    "observed_end": "2026-11-15",
+    "excluded_count": 0,
+    "performance_available": false,
+    "performance_reason": "缺少完整出入金与划转记录；资产变化不是投资收益"
+  },
+  "lineage": [
+    {
+      "module": "portfolio",
+      "source": "Demo fixture",
+      "captured_at": "2026-11-15T14:30:00+00:00",
+      "status": "ok"
+    }
+  ],
+  "errors": [],
+  "alerts": {
+    "enabled": false,
+    "status": "disabled",
+    "pending": 0
+  },
+  "sync_summary": [
+    {
+      "module": "longbridge",
+      "name": "长桥账户",
+      "status": "ok",
+      "last_success_at": "2026-11-15T14:30:00+00:00",
+      "attempted_at": "2026-11-15T14:30:00+00:00",
+      "data_at": null,
+      "detail": "演示账户与虚构持仓"
+    }
+  ],
+  "publication": {
+    "stage": "complete",
+    "published_at": "2026-11-15T14:30:00+00:00",
+    "job_id": "demo",
+    "account_refreshed_at": "2026-11-15T14:30:00+00:00"
+  }
+}

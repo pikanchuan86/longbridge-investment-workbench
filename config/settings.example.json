@@ -1,0 +1,229 @@
+{
+  "base_currency": "USD",
+  "brokers": {
+    "futu": {
+      "enabled": false
+    }
+  },
+  "watchlist": [
+    "NVDA.US",
+    "MSFT.US",
+    "AAPL.US",
+    "GOOGL.US",
+    "AMZN.US",
+    "META.US",
+    "TSLA.US",
+    "QQQ.US",
+    "SPY.US"
+  ],
+  "market_benchmarks": [
+    "SPY.US",
+    "QQQ.US",
+    ".VIX.US"
+  ],
+  "risk": {
+    "position_warning_pct": 20,
+    "cluster_warning_pct": 40,
+    "cash_floor_pct": 10,
+    "margin_buffer_warning_pct": 25,
+    "option_expiry_warning_days": 30,
+    "buy_score": 6,
+    "probe_score": 4
+  },
+  "risk_clusters": {
+    "AI与半导体": [
+      "NVDA.US",
+      "AMD.US",
+      "AVGO.US",
+      "TSM.US",
+      "ASML.US",
+      "MU.US",
+      "ARM.US",
+      "SMH.US",
+      "SOXX.US"
+    ],
+    "大型科技平台": [
+      "MSFT.US",
+      "GOOGL.US",
+      "GOOG.US",
+      "META.US",
+      "AMZN.US",
+      "AAPL.US"
+    ],
+    "高贝塔成长": [
+      "TSLA.US",
+      "PLTR.US",
+      "COIN.US",
+      "MSTR.US",
+      "ARKK.US"
+    ],
+    "宽基指数": [
+      "SPY.US",
+      "QQQ.US",
+      "VOO.US",
+      "VTI.US"
+    ]
+  },
+  "stress_scenarios": [
+    {
+      "name": "纳指回撤 10%",
+      "default_shock": -0.1,
+      "cluster_shocks": {
+        "大型科技平台": -0.11,
+        "AI与半导体": -0.14,
+        "高贝塔成长": -0.16
+      }
+    },
+    {
+      "name": "半导体回撤 20%",
+      "default_shock": -0.05,
+      "cluster_shocks": {
+        "AI与半导体": -0.2,
+        "大型科技平台": -0.08,
+        "高贝塔成长": -0.1
+      }
+    },
+    {
+      "name": "风险资产急跌",
+      "default_shock": -0.12,
+      "cluster_shocks": {
+        "AI与半导体": -0.24,
+        "大型科技平台": -0.15,
+        "高贝塔成长": -0.28
+      }
+    }
+  ],
+  "market_score": {
+    "lookback_days": 800,
+    "forward_windows": [
+      21,
+      63,
+      126,
+      252
+    ],
+    "weights": {
+      "valuation": 0.3,
+      "rates": 0.2,
+      "trend": 0.25,
+      "sentiment": 0.25
+    },
+    "fred_series": {
+      "us10y": "DGS10",
+      "real10y": "DFII10",
+      "high_yield_spread": "BAMLH0A0HYM2"
+    }
+  },
+  "stock_opportunities": {
+    "enabled": true,
+    "market": "US",
+    "anomaly_count": 100,
+    "max_candidates": 12,
+    "max_results": 8,
+    "trade_count": 1000,
+    "cache_seconds": 300,
+    "min_price": 3,
+    "min_session_turnover": 5000000,
+    "min_large_notional": 100000,
+    "evaluation_roundtrip_cost_bps": 10,
+    "signal_backfill_monthly_symbol_cap": 250,
+    "dynamic_percentile": 0.95,
+    "adv_lookback_days": 20,
+    "large_order_adv_ratio": 0.0005,
+    "super_order_adv_ratio": 0.001,
+    "exceptional_order_adv_ratio": 0.0025,
+    "min_verified_large_buys": 1,
+    "min_large_buy_share_pct": 60,
+    "min_large_capital_share_pct": 52
+  },
+  "options": {
+    "enabled": true,
+    "symbols": [
+      "NVDA.US",
+      "TSLA.US",
+      "QQQ.US",
+      "SPY.US"
+    ],
+    "put_strike_ratio": 0.85,
+    "call_strike_ratio": 1.05,
+    "short_call_days": 45,
+    "long_put_days": 365,
+    "max_bid_ask_spread_pct": 10,
+    "min_open_interest": 100,
+    "value_call_enabled": true,
+    "value_call_symbols": [
+      "AAPL.US",
+      "MSFT.US",
+      "GOOGL.US",
+      "AMZN.US",
+      "TSM.US",
+      "AMD.US",
+      "TSLA.US"
+    ],
+    "value_call_target_days": 365,
+    "value_call_min_days": 180,
+    "value_call_max_days": 730,
+    "value_call_strike_ratio": 1.05,
+    "value_call_min_strike_ratio": 0.98,
+    "value_call_max_strike_ratio": 1.15,
+    "value_call_proxy_drawdown_60d_pct": 8,
+    "value_call_proxy_return_20d_pct": 5,
+    "value_call_max_spread_pct": 8,
+    "value_call_min_open_interest": 100,
+    "value_call_max_results": 6,
+    "value_call_depth_results": 4,
+    "straddle_enabled": true,
+    "straddle_symbols": [
+      "SPY.US",
+      "QQQ.US",
+      "NVDA.US",
+      "TSLA.US"
+    ],
+    "straddle_target_days": 45,
+    "straddle_min_days": 30,
+    "straddle_max_days": 75,
+    "straddle_max_strike_distance_pct": 2,
+    "straddle_max_abs_net_delta": 0.15,
+    "straddle_max_combined_spread_pct": 8,
+    "straddle_min_open_interest": 200,
+    "straddle_max_premium_to_expected_move": 1.25,
+    "straddle_max_iv_percentile": 60,
+    "straddle_max_results": 6,
+    "straddle_depth_results": 3,
+    "tenbagger_enabled": true,
+    "tenbagger_days": [
+      60,
+      120
+    ],
+    "tenbagger_call_strike_ratios": [
+      1.1,
+      1.2
+    ],
+    "tenbagger_put_strike_ratios": [
+      0.9,
+      0.8
+    ],
+    "tenbagger_min_abs_delta": 0.08,
+    "tenbagger_max_abs_delta": 0.35,
+    "tenbagger_max_required_move_pct": 60,
+    "tenbagger_max_results": 12,
+    "tenbagger_depth_results": 6,
+    "tenbagger_use_watchlist": true,
+    "depth_cache_seconds": 120
+  },
+  "operations": {
+    "refresh_minutes": 30,
+    "history_cache_minutes": 360,
+    "option_chain_cache_minutes": 60,
+    "snapshot_retention_days": 90,
+    "cache_retention_days": 14,
+    "job_retention_days": 7,
+    "request_timeout_seconds": 45,
+    "encrypt_backups": false
+  },
+  "alerts": {
+    "enabled": false,
+    "target": "",
+    "remind_hours": 24,
+    "margin_buffer_critical_pct": 10
+  }
+}
