@@ -90,6 +90,27 @@ class LongbridgeError(RuntimeError):
         return "request_error"
 
 
+READ_ONLY_ORDER_SUBCOMMANDS = frozenset({"executions", "list", "history", "detail"})
+
+FORBIDDEN_ORDER_TOKENS = frozenset({
+    "submit", "place", "create", "buy", "sell", "cancel", "replace",
+    "modify", "amend", "withdraw", "deposit", "transfer",
+})
+
+
+def _validate_read_only_invocation(command: str, arg_list: list[str]) -> None:
+    if command not in READ_ONLY_COMMANDS:
+        raise LongbridgeError([command], "命令未进入只读白名单")
+    if command == "order":
+        positionals = [a.lower() for a in arg_list if not a.startswith("-")]
+        if positionals:
+            if positionals[0] not in READ_ONLY_ORDER_SUBCOMMANDS:
+                raise LongbridgeError([command, *arg_list], "订单子命令未进入只读白名单")
+        for token in positionals:
+            if token in FORBIDDEN_ORDER_TOKENS:
+                raise LongbridgeError([command, *arg_list], "订单写操作被只读边界禁止")
+
+
 class LongbridgeClient:
     """Narrow, read-only wrapper around the Longbridge CLI JSON interface."""
 
@@ -101,9 +122,9 @@ class LongbridgeClient:
         self.timeout = timeout
 
     def run(self, command: str, args: Iterable[str] = ()) -> Any:
-        if command not in READ_ONLY_COMMANDS:
-            raise LongbridgeError([command], "命令未进入只读白名单")
-        argv = [self.binary, command, *map(str, args), "--format", "json"]
+        arg_list = [str(item) for item in args]
+        _validate_read_only_invocation(command, arg_list)
+        argv = [self.binary, command, *arg_list, "--format", "json"]
         # 429002 is the broader rate limit; 429003 is the minimum-start-gap
         # limit. Both are transient and safe to retry for read-only calls.
         for attempt in range(3):
