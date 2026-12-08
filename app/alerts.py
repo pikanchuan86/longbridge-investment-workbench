@@ -1,15 +1,15 @@
 from __future__ import annotations
 
+from datetime import date, datetime
+import hashlib
 import json
 import logging
 import os
-import subprocess
-import hashlib
 import re
-from datetime import date, datetime
+import subprocess
 from typing import Any
 
-from core import DATA_DIR, now_utc, write_json_atomic
+from core import DATA_DIR, iso_datetime, now_utc, read_json_safe, write_json_atomic
 
 
 LOGGER = logging.getLogger("workbench")
@@ -24,7 +24,7 @@ def warning_event_id(warning):
     if warning.get("event_id"):
         return str(warning["event_id"])
     message = str(warning.get("message", ""))
-    metric = next((key for key in ("购买力为负", "初始保证金缺口", "维持保证金缓冲", "追加保证金要求", "合计敞口占净资产", "风险簇") if key in message), None)
+    metric = next((k for k in ("购买力为负", "初始保证金缺口", "维持保证金缓冲", "追加保证金要求", "合计敞口占净资产", "风险簇") if k in message), None)
     subject = str(warning.get("account_key") or warning.get("symbol") or "")
     template = re.sub(r"[+-]?\d[\d,]*(?:\.\d+)?", "#", message)
     identity = f"{subject}:{metric or template}" if subject else template
@@ -32,11 +32,7 @@ def warning_event_id(warning):
 
 
 def load_state(path=None) -> dict[str, Any]:
-    path = path or ALERT_STATE_PATH
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    return read_json_safe(path or ALERT_STATE_PATH)
 
 
 def save_state(state: dict[str, Any], path=None) -> None:
@@ -44,31 +40,20 @@ def save_state(state: dict[str, Any], path=None) -> None:
 
 
 def evaluate_alerts(payload: dict[str, Any], config: dict[str, Any], state: dict[str, Any], now: datetime | None = None) -> tuple[list[str], dict[str, Any]]:
-    """Pure transition logic: compare current payload with previous alert state.
-
-    Returns (messages_to_push, new_state). Re-reminds persisting conditions only
-    after `remind_hours`; never pushes an unchanged condition twice inside that window.
-    """
+    """Pure transition logic: compare current payload with previous alert state."""
     now = now or now_utc()
     alert_config = config.get("alerts", {})
     remind_hours = float(alert_config.get("remind_hours", 24))
-    state = dict(state)
-    sent: dict[str, str] = dict(state.get("sent", {}))
-    messages: list[str] = []
-    active_events = {}
-    due_event_ids = []
+    state, sent = dict(state), dict(state.get("sent", {}))
+    messages, active_events, due_event_ids = [], {}, []
 
     def due(key: str) -> bool:
-        last = sent.get(key)
-        if not last:
-            return True
-        try:
-            return (now - datetime.fromisoformat(last)).total_seconds() >= remind_hours * 3600
-        except ValueError:
-            return True
+        last = iso_datetime(sent.get(key))
+        return True if last is None else (now - last).total_seconds() >= remind_hours * 3600
 
     def fire(key: str, message: str, force: bool = False, once: bool = False) -> None:
-        active_events[key] = {"event_id": key, "message": message[:900], "priority": 0 if key in ("quality_fail", "margin_buffer") else 3 if key.startswith("opra") or key == "options_degraded" else 1, "source": "dashboard"}
+        prio = 0 if key in ("quality_fail", "margin_buffer") else 3 if key.startswith("opra") or key == "options_degraded" else 1
+        active_events[key] = {"event_id": key, "message": message[:900], "priority": prio, "source": "dashboard"}
         if once and key in sent:
             return
         if force or once or due(key):
@@ -76,13 +61,10 @@ def evaluate_alerts(payload: dict[str, Any], config: dict[str, Any], state: dict
             due_event_ids.append(key)
             sent[key] = now.isoformat()
 
-    risk = payload.get("risk", {})
-    quality = payload.get("quality", {})
-    options = payload.get("options", {})
+    risk, quality, options = payload.get("risk", {}), payload.get("quality", {}), payload.get("options", {})
 
     # 1. 保证金安全垫：只在向下穿越阈值时告警（数值抖动不刷屏）
-    buffer_pct = risk.get("margin_buffer_pct")
-    margin_source = None
+    buffer_pct, margin_source = risk.get("margin_buffer_pct"), None
     if "broker_margin" in risk:
         from normalize import current_margin_accounts
         candidates = current_margin_accounts(risk["broker_margin"], config)
@@ -90,65 +72,53 @@ def evaluate_alerts(payload: dict[str, Any], config: dict[str, Any], state: dict
         buffer_pct = margin_source["margin_buffer_pct"] if margin_source else None
     critical = float(alert_config.get("margin_buffer_critical_pct", 10))
     warning = float(config.get("risk", {}).get("margin_buffer_warning_pct", 25))
-    previous_buffer = state.get("margin_buffer_pct")
     source_key = margin_source.get("account_key") if margin_source else None
-    if source_key and source_key != state.get("margin_buffer_account_key"):
-        previous_buffer = None  # A different account/scope is not the previous observation.
+    previous_buffer = None if (source_key and source_key != state.get("margin_buffer_account_key")) else state.get("margin_buffer_pct")
     if buffer_pct is not None:
         level = "critical" if buffer_pct < critical else "warn" if buffer_pct < warning else "ok"
-        previous_level = state.get("margin_buffer_level") or "ok"
         rank = {"ok": 0, "warn": 1, "critical": 2}
         label = f"{margin_source['broker']}账户" if margin_source else "最紧账户"
-        message = f"{label}维持保证金缓冲 {buffer_pct}%（{'低于临界值' if level == 'critical' else '低于警戒线'} {critical if level == 'critical' else warning}%，工作台自设，非券商强平线），上次同账户记录 {previous_buffer if previous_buffer is not None else '—'}%"
+        threshold_text = f"低于临界值 {critical}%" if level == "critical" else f"低于警戒线 {warning}%"
+        msg = f"{label}维持保证金缓冲 {buffer_pct}%（{threshold_text}，工作台自设，非券商强平线），上次同账户记录 {previous_buffer if previous_buffer is not None else '—'}%"
         if margin_source:
-            message += f"；数据时间 {margin_source.get('data_as_of')}"
-        if level != "ok" and rank[level] > rank.get(previous_level, 0):
-            fire("margin_buffer", message, force=True)  # 恶化跨级：立即推送，不受静默窗口约束
-        elif level != "ok":
-            fire("margin_buffer", message)  # 持续危险：按提醒间隔重发
-        state["margin_buffer_level"] = level
-        state["margin_buffer_pct"] = buffer_pct
-        state["margin_buffer_account_key"] = source_key
+            msg += f"；数据时间 {margin_source.get('data_as_of')}"
+        if level != "ok":
+            fire("margin_buffer", msg, force=rank[level] > rank.get(state.get("margin_buffer_level") or "ok", 0))
+        state.update(margin_buffer_level=level, margin_buffer_pct=buffer_pct, margin_buffer_account_key=source_key)
     else:
-        state.pop("margin_buffer_level", None)
-        state.pop("margin_buffer_pct", None)
-        state.pop("margin_buffer_account_key", None)
+        for k in ("margin_buffer_level", "margin_buffer_pct", "margin_buffer_account_key"):
+            state.pop(k, None)
 
     # 2. 新出现的 high 级告警（按消息去重）
     current_highs = {warning_event_id(w): w.get("message", "") for w in risk.get("warnings", []) if w.get("level") == "high"}
     previous_highs = state.get("active_events", {})
-    for key, message in current_highs.items():
-        fire(key, f"新增高风险告警：{message}", force=key not in previous_highs)
+    for key, msg in current_highs.items():
+        fire(key, f"新增高风险告警：{msg}", force=key not in previous_highs)
     state["high_warnings"] = list(current_highs)
 
-    # 3. 数据质量 fail（进入即告警；持续则按提醒间隔重发）
-    if quality.get("status") == "fail":
-        fire("quality_fail", "数据质量 FAIL：关键账户数据异常，当前结果不应用于投资判断")
-    else:
-        sent.pop("quality_fail", None)
-
-    # 4. 期权行情降级（OPRA 权限丢失的运行时信号）
-    if options.get("status") == "degraded":
-        fire("options_degraded", "期权行情已降级：OpenAPI 实时报价不可用（检查 OPRA 权限是否到期）")
-    else:
-        sent.pop("options_degraded", None)
+    # 3-4. 数据质量 fail & 期权行情降级
+    for active, key, msg in (
+        (quality.get("status") == "fail", "quality_fail", "数据质量 FAIL：关键账户数据异常，当前结果不应用于投资判断"),
+        (options.get("status") == "degraded", "options_degraded", "期权行情已降级：OpenAPI 实时报价不可用（检查 OPRA 权限是否到期）"),
+    ):
+        if active:
+            fire(key, msg)
+        else:
+            sent.pop(key, None)
 
     # 5. OPRA 到期倒计时（7 天与 1 天两个里程碑）
-    expires_raw = config.get("options", {}).get("opra_openapi_expires")
-    if expires_raw:
+    if expires_raw := config.get("options", {}).get("opra_openapi_expires"):
         try:
             days_left = (date.fromisoformat(str(expires_raw)) - now.date()).days
-            for milestone in (1, 7):  # 取能匹配的最小里程碑，各推一次
+            for milestone in (1, 7):
                 if 0 <= days_left <= milestone:
                     fire(f"opra_expiry:{expires_raw}:{milestone}d", f"OPRA 美股期权行情（OpenAPI）将于 {expires_raw} 到期，剩余 {days_left} 天；到期后期权雷达将降级", once=True)
                     break
         except ValueError:
             pass
 
-    state["sent"] = {key: value for key, value in sent.items() if key in active_events}
-    state["active_events"] = active_events
-    state["due_event_ids"] = due_event_ids
-    state["evaluated_at"] = now.isoformat()
+    state.update(sent={k: v for k, v in sent.items() if k in active_events},
+                 active_events=active_events, due_event_ids=due_event_ids, evaluated_at=now.isoformat())
     return messages, state
 
 
@@ -166,10 +136,7 @@ def push_telegram(message: str, target: str, timeout: int = 15) -> bool:
     if notify_home:
         env["HERMES_HOME"] = notify_home
     env.setdefault("PYTHONIOENCODING", "utf-8")
-    command = [python_bin, "-m", "hermes_cli.main"]
-    if profile:
-        command.extend(["--profile", profile])
-    command.extend(["send", "--to", target, message, "--json"])
+    command = [python_bin, "-m", "hermes_cli.main", *(["--profile", profile] if profile else []), "send", "--to", target, message, "--json"]
     try:
         proc = subprocess.run(command, env=env, capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError as exc:
@@ -185,18 +152,13 @@ def push_telegram(message: str, target: str, timeout: int = 15) -> bool:
         raise NotificationDeliveryError("delivery_rejected", "通知通道拒绝发送，请检查连接与接收目标")
     if not isinstance(receipt, dict):
         raise NotificationDeliveryError("delivery_unverified", "通知程序未返回有效送达回执；保留待发送事件")
-    # Hermes treats cron duplicate-target skips as CLI success; this standalone
-    # sender has no scheduler auto-delivery, so a skipped send is not delivery.
     if receipt.get("skipped"):
         raise NotificationDeliveryError("delivery_skipped", "通知被上游跳过，未确认送达；保留待发送事件")
     if receipt.get("partial_success"):
         raise NotificationDeliveryError("delivery_incomplete", "通知仅部分发送，未确认完整送达；保留待发送事件")
     message_id = receipt.get("message_id")
-    expected_platform = target.split(":", 1)[0].lower()
-    if receipt.get("success") is not True or receipt.get("platform") != expected_platform or not isinstance(message_id, (str, int)) or isinstance(message_id, bool) or str(message_id).strip().lower() in ("", "0", "none", "null"):
+    if receipt.get("success") is not True or receipt.get("platform") != target.split(":", 1)[0].lower() or not isinstance(message_id, (str, int)) or isinstance(message_id, bool) or str(message_id).strip().lower() in ("", "0", "none", "null"):
         raise NotificationDeliveryError("delivery_unverified", "通知回执缺少明确成功状态或消息编号；保留待发送事件")
-    # Retain bounded, non-content evidence for later audits. A receipt-log failure
-    # must not cause a duplicate send after the provider confirmed delivery.
     try:
         write_json_atomic(ALERT_STATE_PATH.with_name("notification-last-receipt.json"), {
             "confirmed_at": now_utc().isoformat(), "platform": receipt["platform"],
@@ -207,36 +169,17 @@ def push_telegram(message: str, target: str, timeout: int = 15) -> bool:
     return True
 
 
-def process_alerts(payload: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
-    """Compatibility API: enqueue only; dispatch after the snapshot is published."""
-    return enqueue_alerts(payload, config)
+def _delegate(name: str):
+    def wrapper(*args, **kwargs):
+        import notification_queue
+        return getattr(notification_queue, name)(*args, **kwargs)
+    return wrapper
 
 
-def enqueue_alerts(payload, config, now=None):
-    from notification_queue import enqueue_alerts as enqueue
-    return enqueue(payload, config, now)
-
-
-def dispatch_alerts(config=None, now=None):
-    from notification_queue import dispatch_alerts as dispatch
-    return dispatch(config, now)
-
-
-def trigger_delivery(config=None):
-    from notification_queue import trigger_delivery as trigger
-    return trigger(config)
-
-
-def notification_status(config=None):
-    from notification_queue import notification_status as status
-    return status(config)
-
-
-def repair_unverified_delivery(config=None, now=None):
-    from notification_queue import repair_unverified_delivery as repair
-    return repair(config, now)
-
-
-def enqueue_system_alert(event_id, message, config, active=True, now=None):
-    from notification_queue import enqueue_system_alert as enqueue
-    return enqueue(event_id, message, config, active, now)
+enqueue_alerts = _delegate("enqueue_alerts")
+process_alerts = enqueue_alerts
+dispatch_alerts = _delegate("dispatch_alerts")
+trigger_delivery = _delegate("trigger_delivery")
+notification_status = _delegate("notification_status")
+repair_unverified_delivery = _delegate("repair_unverified_delivery")
+enqueue_system_alert = _delegate("enqueue_system_alert")

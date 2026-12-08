@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""停摆哨兵：独立于工作台进程运行（launchd 每 15 分钟一次）。
-
-工作台进程无法报告自己的死亡，所以这个脚本必须保持独立、无重依赖：
-检查服务、数据源和通知状态，事件进入统一通知队列。
-相同异常最多每 6 小时提醒一次；发送失败遵循通道退避。
-"""
+"""停摆哨兵：独立于工作台进程运行（launchd 每 15 分钟一次）。"""
 from __future__ import annotations
 
+from datetime import timezone
 import json
 import urllib.request
-from datetime import datetime, timezone
 
 from alerts import enqueue_system_alert, trigger_delivery
-from core import DATA_DIR, load_config, now_utc, write_json_atomic
+from core import DATA_DIR, iso_datetime, load_config, now_utc, read_json_safe, write_json_atomic
 
 
 STATE_PATH = DATA_DIR / "watchdog-state.json"
@@ -32,8 +27,10 @@ def check_detail() -> dict:
     except (OSError, ValueError) as exc:
         return {"healthy": False, "category": "service", "detail": f"服务无法访问或返回无效状态（{exc}）"}
     try:
-        generated_raw = json.loads((DATA_DIR / "latest.json").read_text(encoding="utf-8"))["generated_at"]
-        age_minutes = (now_utc() - datetime.fromisoformat(generated_raw).astimezone(timezone.utc)).total_seconds() / 60
+        generated = iso_datetime(json.loads((DATA_DIR / "latest.json").read_text(encoding="utf-8"))["generated_at"])
+        if generated is None:
+            raise ValueError("invalid generated_at")
+        age_minutes = (now_utc() - generated.astimezone(timezone.utc)).total_seconds() / 60
     except (OSError, TypeError, ValueError, KeyError) as exc:
         return {"healthy": False, "category": "data", "detail": f"latest.json 不可读（{exc}）"}
     if age_minutes > STALE_MINUTES:
@@ -47,14 +44,8 @@ def check() -> tuple[bool, str]:
 
 
 def main() -> int:
-    config = load_config()
-    result = check_detail()
+    config, result, state, now = load_config(), check_detail(), read_json_safe(STATE_PATH), now_utc()
     healthy, detail = result["healthy"], result["detail"]
-    try:
-        state = json.loads(STATE_PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        state = {}
-    now = now_utc()
     if healthy:
         if state.get("down_since"):
             enqueue_system_alert("watchdog", "", config, active=False)
@@ -64,7 +55,8 @@ def main() -> int:
         enqueue_system_alert("watchdog-recovered", "", config, active=False)
         state.setdefault("down_since", now.isoformat())
         state["category"] = result["category"]
-        enqueue_system_alert("watchdog", {"service": "工作台服务异常：", "data": "工作台数据异常：", "notifications": "工作台通知异常："}[result["category"]] + detail, config)
+        prefix = {"service": "工作台服务异常：", "data": "工作台数据异常：", "notifications": "工作台通知异常："}[result["category"]]
+        enqueue_system_alert("watchdog", prefix + detail, config)
     trigger_delivery(config)
     write_json_atomic(STATE_PATH, state)
     print(f"{now.isoformat()} healthy={healthy} {detail}")
