@@ -882,16 +882,20 @@
 
     $('proDrawerSaveCard').onclick = async () => {
       try {
-        await postJson('/api/research-card', {
-          symbol: researchSym,
-          report_name: card.report_name || report?.name || '',
-          thesis: $('proDrawerThesis').value,
-          falsification: $('proDrawerFalsify').value,
-          metrics: card.metrics || '',
-          action: card.action || 'WAIT',
-          next_review: card.next_review || '',
-          filing_verified_at: card.filing_verified_at || '',
-          filing_source: card.filing_source || '',
+        await api('/api/research-card', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            symbol: researchSym,
+            report_name: card.report_name || report?.name || '',
+            thesis: $('proDrawerThesis').value,
+            falsification: $('proDrawerFalsify').value,
+            metrics: card.metrics || '',
+            action: card.action || 'WAIT',
+            next_review: card.next_review || '',
+            filing_verified_at: card.filing_verified_at || '',
+            filing_source: card.filing_source || '',
+          }),
         });
         $('proDrawerCardMsg').textContent = '已保存 · ' + timeText(new Date().toISOString());
         await loadLibrary();
