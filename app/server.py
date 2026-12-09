@@ -28,7 +28,7 @@ from storage import add_decision, decision_review, update_decision  # noqa: E402
 
 REFRESH_JOBS = RefreshJobs()
 DAILY_BACKUPS = DailyBackups()
-STATIC_ASSETS = {"/dashboard.js", "/dashboard-v4.js", "/dashboard-bootstrap.js", "/dashboard.css"}
+STATIC_ASSETS = {"/dashboard.js", "/dashboard-v4.js", "/dashboard-pro.js", "/dashboard-bootstrap.js", "/dashboard.css"}
 CASH_FLOW_TEMPLATE = b"source_id,account_key,occurred_at,currency,amount,flow_type,transfer_id,fx_rate_to_base\n"
 
 
