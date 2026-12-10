@@ -63,11 +63,11 @@
 
   /* ---------- Header & Global Chrome ---------- */
   function installChrome() {
-    document.title = 'Longbridge × Codex · 投资决策驾驶舱';
+    document.title = '巴菲特 · 投资顾问 Agent';
     const brand = document.querySelector('.brand');
     const stamp = $('stamp');
     if (brand && stamp && !brand.querySelector('.brand-mark')) {
-      brand.innerHTML = `<span class="brand-mark" aria-hidden="true">LC</span><span class="brand-copy"><span class="brand-title-row"><span>Longbridge × Codex</span><span class="brand-badge">Read-Only</span></span></span>`;
+      brand.innerHTML = `<span class="brand-mark" aria-hidden="true">巴</span><span class="brand-copy"><span class="brand-title-row"><span>巴菲特</span><span class="brand-badge">AI 投顾 · 只读</span></span></span>`;
       brand.querySelector('.brand-copy').appendChild(stamp);
     }
 
