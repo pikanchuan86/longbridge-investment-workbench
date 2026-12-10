@@ -21,6 +21,7 @@ from core import DATA_DIR, decimal, load_config, read_json_safe  # noqa: E402
 from freshness import health_summary  # noqa: E402
 from futu_client import opend_health, recover_opend  # noqa: E402
 from macro_fred import fetch_macro_snapshot  # noqa: E402
+from wealth_day import local_mind_the_gap_report  # noqa: E402
 from performance import import_cash_flows, inspect_cash_flow_csv, performance_summary  # noqa: E402
 from refresh_jobs import RefreshJobs  # noqa: E402
 from research import generate as generate_research  # noqa: E402
@@ -199,6 +200,7 @@ class Handler(BaseHTTPRequestHandler):
         json_routes = {
             "/api/advisor/status": advisor_status,
             "/api/macro/fred": lambda: fetch_macro_snapshot(refresh=q("refresh") == "1"),
+            "/api/wealth-day/gap": lambda: local_mind_the_gap_report(read_json_safe(self.latest_path())),
             "/api/charts/recent": lambda: {"items": list_recent_cards()},
             "/api/backup-status": DAILY_BACKUPS.status,
             "/api/decisions": self.current_decision_review,

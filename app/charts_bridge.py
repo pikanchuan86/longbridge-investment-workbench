@@ -12,6 +12,7 @@ from typing import Any
 from urllib.parse import quote
 
 import core
+import wealth_day
 
 CHARTS_DIR = Path(__file__).resolve().parent / "charts"
 _RUN_LOCK = threading.Lock()
@@ -143,6 +144,7 @@ def _compact_stock_or_crypto_card(dd: dict[str, Any], kind: str) -> dict[str, An
         "vol": {"ann20": vol.get("ann20"), "pctile_3y": vol.get("pctile_3y"), "tag": vol.get("tag")},
         "beta": dd.get("beta"),
         "valuation": {"pe": val.get("pe"), "tag": val.get("tag"), "pct_cheaper": val.get("pct_cheaper")},
+        "reverse_pe": wealth_day.compute_reverse_pe(val.get("pe")) if kind == "stock" else None,
         "crypto": dd.get("crypto") if kind == "crypto" else None,
         "fund_summary": {
             "rev_yoy": (fund.get("latest") or {}).get("rev_yoy") if isinstance(fund.get("latest"), dict) else None,
@@ -267,6 +269,7 @@ def run_chart_card(kind: str, symbol: str | None = None, date: str | None = None
             t1 = time.time()
             png_name, probs = _try_render_png("stock.html", S.ctx(dd, {}), name, out_dir, cache_dir) if render_png else (None, [])
             brief_obj = S.brief(dd)
+            brief_obj["reverse_pe"] = wealth_day.compute_reverse_pe((dd.get("valuation") or {}).get("pe"))
             card_data = _compact_stock_or_crypto_card(dd, "stock")
             checks = probs + S.data_check(dd)
             title = f"{dd.get('name')} {dd.get('symbol')}"

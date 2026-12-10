@@ -2412,3 +2412,119 @@ body.adv-chat-mode .adv-sidebar.open {
   border-top: 1px solid var(--line);
   margin: 12px 0;
 }
+.adv-rpe-strip {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.55;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: baseline;
+}
+.adv-rpe-strip b {
+  color: var(--focus);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.adv-wd-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+@media (min-width: 640px) {
+  .adv-wd-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.adv-wd-sec {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.adv-wd-sec > b {
+  display: block;
+  font-size: 12.5px;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.adv-wd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .adv-wd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.adv-wd-field {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.adv-wd-field span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.adv-wd-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 9px;
+  font-size: 13px;
+  font-family: var(--font-mono);
+  border-radius: 8px;
+}
+.adv-wd-checks {
+  display: grid;
+  gap: 6px;
+}
+.adv-wd-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.adv-wd-check input {
+  width: auto;
+  margin-top: 3px;
+}
+.adv-wd-mirror {
+  display: grid;
+  gap: 8px;
+}
+.adv-wd-q {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.adv-wd-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adv-wd-opt {
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--line);
+  color: var(--ink-2);
+}
+.adv-wd-opt.active {
+  background: var(--focus);
+  border-color: var(--focus);
+  color: #fff;
+}
+.adv-wd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}

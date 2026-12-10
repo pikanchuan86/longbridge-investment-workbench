@@ -23,6 +23,7 @@ import charts_bridge
 import kelly_bridge
 import macro_fred
 import research_library
+import wealth_day
 from storage import decision_review
 
 PERSPECTIVES: dict[str, dict[str, str]] = {
@@ -528,7 +529,7 @@ def build_system_prompt(perspective_id: str, context_json: str) -> str:
 - 绝不披露底层大模型名称或供应商（如 Qwen/DeepSeek/OpenAI/Claude 等）；被问起时回答“我是巴菲特 AI 投资顾问”。
 - **严格只读安全边界**：绝不帮用户下单、改单、撤单，绝不承诺收益，绝不预测精确股价或目标点位，绝不给“现在必须满仓买/卖”的指令。
 - **零幻觉数据纪律**：所有账户数字、持仓权重、盈亏、Beta、保证金、期权到期天数必须严格取自下方【确定性组合事实】或工具返回；缺失字段（尤其是无实时报价期权）必须明说“未知/无报价”，绝不编造或按零计算。
-- **股票分析五道关（完整分析单标的或赔率时逐项落实）**：(1) 空方论证与改判条件（先列≥2条数据支撑的硬伤，给基本面失效条件+价格/事件改判条件，止损价不算改判条件）；(2) 基准率检查（概率与全历史基准率并列，无基准不给数）；(3) 贝塔剥离（引用相对指数 60 日 Beta 与超额收益，超额≈0 不硬编个股逻辑）；(4) 结论太好先找 bug（超高胜率/赔率先查成本口径与小样本偏差）；(5) 小样本凯利（先扣成本并向基准收缩，样本<20 最多 1/4 凯利，≥20 半凯利，单笔≤25%，同日多注按 1/√n 且合计≤1.5倍，不够最小单位明说下不了，f*≤0 写别下注）。
+- **股票分析五道关与防归零纪律（完整分析单标的、估值或情绪波动时逐项落实）**：(1) 空方论证与经营推翻假设条款（先列≥2条数据支撑的硬伤，明确公司经营失效条件，股价涨跌和止损价不算推翻假设条款）；(2) Reverse PE 估值隐含增速反推（若数据含 `reverse_pe`，必须点出当前 PE 隐含的 10 年利润增速，防“好公司配烂价格”）；(3) 基准率与 60 日 Beta 剥离（概率与全历史基准率并列，超额≈0 不硬编个股逻辑）；(4) 结论太好先找 bug & 小样本凯利（先扣成本并向基准收缩，样本<20 最多 1/4 凯利，≥20 半凯利，f*≤0 写别下注）；(5) 反恐慌与反归零（乘以零就是零；暴跌/暴涨时先问经营事实变了没，提醒 4% 超级赢家偏斜、晨星行为落差与 7 天冷静期/崩盘信）。
 - {persp["prompt"]}
 
 # 输出结构（仿照高信噪比研判卡）
@@ -938,13 +939,23 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
     connected, model_id = _probe_model(cfg)
     offline_env = str(os.environ.get("WORKBENCH_ADVISOR_OFFLINE") or "").strip().lower() in ("1", "true", "yes")
 
-    # Pre-grounding: Kelly v2 straddle audit / FRED Macro / Stock-Crypto-AShare chart card
+    # Pre-grounding: Wealth Day / Mind-the-Gap / Kelly v2 / FRED Macro / Chart card
     chart_res: dict[str, Any] | None = None
     macro_res: dict[str, Any] | None = None
     kelly_res: dict[str, Any] | None = None
+    wealth_day_res: dict[str, Any] | None = None
+    mind_gap_res: dict[str, Any] | None = None
 
-    kelly_intent = kelly_bridge.detect_kelly_intent(last_user)
-    if kelly_intent and kelly_intent.get("kind") == "straddle_eval" and (not offline_env or payload.get("allow_charts_offline")):
+    if wealth_day.detect_wealth_day_intent(last_user):
+        wealth_day_res = {
+            "ok": True,
+            "kind": "wealth_day",
+            "title": "财富日 · 个人财富操作手册工作台",
+            "privacy_note": "所有金额与自测仅在当前浏览器本地计算，绝不外发。",
+        }
+    elif wealth_day.detect_mind_gap_intent(last_user):
+        mind_gap_res = wealth_day.local_mind_the_gap_report(snapshot)
+    elif (kelly_intent := kelly_bridge.detect_kelly_intent(last_user)) and kelly_intent.get("kind") == "straddle_eval" and (not offline_env or payload.get("allow_charts_offline")):
         try:
             kelly_res = kelly_bridge.evaluate_ticker_straddle(kelly_intent["ticker"])
         except Exception as exc:
@@ -964,7 +975,23 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
 
     if not connected or not model_id:
         yield {"type": "meta", "engine": "deterministic", "perspective": perspective_id}
-        if kelly_res:
+        if wealth_day_res:
+            yield {"type": "wealth_day_card", "wealth_day": wealth_day_res}
+            body = "**已为你打开「财富日 · 一页纸个人财富操作手册」交互工作卡**（纯本地计算，今天只定规矩、不交易）。填完自由月数、归零审计和 6 题诚实镜子后，可一键导出可打印的一页纸操作手册与崩盘信。"
+            card = None
+        elif mind_gap_res:
+            yield {"type": "tool", "name": "mind_the_gap", "summary": "已核对本地现金流 XIRR vs 同日定投 SPY.US"}
+            if mind_gap_res.get("available"):
+                body = (
+                    f"**行为落差审计（Mind the Gap · 对比同日定投 {mind_gap_res['benchmark']}）**\n\n"
+                    f"- **你的真实资金加权年化（XIRR）**：`{mind_gap_res['actual_xirr_pct']}%`（期末净资产 `{mind_gap_res['actual_end_nav']:,.1f}`）\n"
+                    f"- **同日同额买入 {mind_gap_res['benchmark']}**：`{mind_gap_res['benchmark_xirr_pct']}%`（模拟期末 `{mind_gap_res['benchmark_end_nav']:,.1f}`）\n"
+                    f"- **结论**：{mind_gap_res['verdict']}（跨度 {mind_gap_res['span_days']} 天，共 {mind_gap_res['flow_count']} 笔出入金）。\n\n> {mind_gap_res['note']}"
+                )
+            else:
+                body = f"**收益落差审计暂无法计算**：{mind_gap_res.get('reason')}"
+            card = None
+        elif kelly_res:
             yield {"type": "tool", "name": "kelly_straddle", "summary": f"已完成 {kelly_res['symbol']} Kelly v2 审计"}
             yield {"type": "kelly_card", "kelly": kelly_res}
             body = kelly_bridge.format_kelly_markdown(kelly_res)
@@ -986,11 +1013,15 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
             yield {"type": "delta", "text": body[i : i + 36]}
         if card:
             yield {"type": "card", "card": card}
-        yield {"type": "done", "engine": "deterministic", "text": body, "card": card, "chart": chart_res, "macro": macro_res, "kelly": kelly_res}
+        yield {"type": "done", "engine": "deterministic", "text": body, "card": card, "chart": chart_res, "macro": macro_res, "kelly": kelly_res, "wealth_day": wealth_day_res}
         return
 
     yield {"type": "meta", "engine": "llm", "perspective": perspective_id}
-    if kelly_res:
+    if wealth_day_res:
+        yield {"type": "wealth_day_card", "wealth_day": wealth_day_res}
+    elif mind_gap_res:
+        yield {"type": "tool", "name": "mind_the_gap", "summary": "已核对本地现金流 XIRR vs 同日定投 SPY.US"}
+    elif kelly_res:
         yield {"type": "tool", "name": "kelly_straddle", "summary": f"已完成 {kelly_res['symbol']} Kelly v2 审计"}
         yield {"type": "kelly_card", "kelly": kelly_res}
     elif macro_res:
@@ -1001,7 +1032,9 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
         yield {"type": "chart_card", "chart": chart_res}
     context_json = build_portfolio_context(snapshot, lib, dec)
     extra_ctx = ""
-    if kelly_res:
+    if mind_gap_res:
+        extra_ctx = f"\n\n# 本轮行为落差审计（Mind the Gap：本地真实现金流 XIRR vs 同日定投 SPY.US）\n{json.dumps(mind_gap_res, ensure_ascii=False)}"
+    elif kelly_res:
         extra_ctx = f"\n\n# 本轮财报双买 Kelly v2 审计数据（必须严格依据此数据给出诚实结论，绝不下单）\n{json.dumps(kelly_res, ensure_ascii=False)}"
     elif macro_res:
         extra_ctx = f"\n\n# 本轮 FRED 美国宏观实时数据（必须严格基于此摘要解读利率、通胀与风控节奏）\n{json.dumps(macro_res, ensure_ascii=False)}"
@@ -1130,7 +1163,7 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
             card.update(captured_drafts)
         if card:
             yield {"type": "card", "card": card}
-        yield {"type": "done", "engine": "llm", "text": clean_body, "card": card, "chart": chart_res, "macro": macro_res, "kelly": kelly_res}
+        yield {"type": "done", "engine": "llm", "text": clean_body, "card": card, "chart": chart_res, "macro": macro_res, "kelly": kelly_res, "wealth_day": wealth_day_res}
     except Exception:
         if streamed_any:
             yield {"type": "error", "error": "本地推理连接中断，已保留已输出内容。"}

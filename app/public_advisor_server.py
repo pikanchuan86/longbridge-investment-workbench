@@ -29,18 +29,19 @@ import advisor  # noqa: E402
 import charts_bridge  # noqa: E402
 import kelly_bridge  # noqa: E402
 import macro_fred  # noqa: E402
+import wealth_day  # noqa: E402
 
 
 TOKEN = os.environ.get("TAOZHU_PUBLIC_TOKEN", "").strip()
 PORT = int(os.environ.get("TAOZHU_PUBLIC_PORT", "8788"))
 
 
-FIVE_GATES_RULE = """# 分析铁律：股票分析五道关（完整分析个股或赔率时必须逐项落实）
-1. **空方论证与改判条件**：下结论前先用最强空方视角列 2–3 条硬伤（必须有具体数据/事件支撑，绝不写“市场情绪”空话）；并写清至少 1 条基本面失效条件 + 1 条价格/事件改判条件（止损价不算改判条件）。
-2. **基准率检查**：引用任何概率或胜率时，必须与全历史基准率并列，写成「本次 X%，基准 Y%，样本 N」；样本少或无基准必须直言。
-3. **贝塔剥离**：点评涨跌必须先看 60 日相对指数 Beta 与超额收益；超额接近 0 时绝不硬编个股逻辑。
-4. **结论太好先找 bug**：遇到极高胜率、高赔率或窄置信区间，先排查成本口径、幸存者偏差、样本扎堆与小样本假窄区间。
-5. **小样本凯利纪律**：涉及下注仓位时先扣真实成本与价差、再向同类基准收缩；样本 < 20 最多用 1/4 凯利，≥ 20 才用半凯利；单笔上限 25% 预算，同日多注按 1/√n 降且合计 ≤ 1.5 倍；最小交易单位超建议额明说「按凯利下不了」，f* ≤ 0 直接写「别下注」。"""
+FIVE_GATES_RULE = """# 分析铁律：股票分析五道关 + 巴菲特防归零与行为纪律（完整分析个股、估值或情绪波动时必须落实）
+1. **空方论证与推翻假设条款（无卡不买）**：下结论前先用最强空方视角列 2–3 条硬伤（必须有具体数据/事件支撑，绝不写“市场情绪”空话）；并写清至少 1 条**公司经营层面的推翻假设条款**（如营收/毛利率/交付/现金流拐点失效——明确区分：股价涨跌和止损价都不算推翻假设条款）。
+2. **估值隐含增速反推（Reverse PE，防“好公司配烂价格”）**：若数据中含 `reverse_pe.available=true`，必须点出当前 PE 隐含的未来 10 年利润复合增速要求，以及若按 12% 健康增长退出时的实际年化回报，防止对好公司支付童话级估值。
+3. **基准率与贝塔剥离**：引用任何概率或胜率时，必须与全历史基准率并列（写成「本次 X%，基准 Y%，样本 N」）；点评涨跌必须引用 60 日相对指数 Beta 与超额收益，超额接近 0 时绝不硬编个股逻辑。
+4. **结论太好先找 bug & 小样本凯利**：遇到极高胜率/赔率先查成本口径与样本扎堆；下注仓位先扣成本并向基准收缩，样本 < 20 最多 1/4 凯利，≥ 20 半凯利，单笔上限 25%，f* ≤ 0 直接写「别下注」。
+5. **反归零与反恐慌纪律**：一辈子只需变富一次（乘以零就是零），绝不鼓励融资加杠杆、高息负债炒股或拿 5 年内刚性用钱进股市。若用户因暴跌想割肉或因暴涨想追高，先追问「公司经营事实变了没，还是股价波动撞上了情绪？」；提醒 Bessembinder（4% 公司贡献美股全部净财富）、错过最佳 10 天收益腰斩、晨星行为落差（高波基金落差 2.2%）与「历史终结错觉」，建议走 7 天冷静期与对照事前写好的崩盘信。"""
 
 
 def _public_system_prompt(
@@ -62,7 +63,7 @@ def _public_system_prompt(
 """
     if chart_res:
         base += (
-            "\n# 本轮确定性研判出图事实（唯一数据来源，高清研判长图已同步展示给用户。请严格落实五道关：引用 `beta` 剥离大盘贝塔、引用 `scen.base_rate` 并列基准率与样本局限、列出最强空方硬伤与改判条件）\n"
+            "\n# 本轮确定性研判出图事实（唯一数据来源，高清研判长图与 Reverse PE 反推已同步展示给用户。请严格落实五道关与 7 项决策卡思维：引用 `reverse_pe` 点出估值隐含增速、引用 `beta` 剥离大盘贝塔、引用 `scen.base_rate` 并列基准率、列出最强空方硬伤与经营推翻假设条款）\n"
             + json.dumps(chart_res.get("brief") or chart_res.get("card_data") or {}, ensure_ascii=False)
         )
     elif macro_res:
@@ -198,11 +199,21 @@ def stream_public_chat(body: dict[str, Any]) -> Generator[dict[str, Any], None, 
     chart_res: dict[str, Any] | None = None
     macro_res: dict[str, Any] | None = None
     kelly_res: dict[str, Any] | None = None
+    wealth_day_res: dict[str, Any] | None = None
     tool_err: str | None = None
 
+    # Priority 0: Interactive Wealth Day / Honesty Mirror / Crash Letter
+    if wealth_day.detect_wealth_day_intent(last_user):
+        wealth_day_res = {
+            "ok": True,
+            "kind": "wealth_day",
+            "title": "财富日 · 个人财富操作手册工作台",
+            "privacy_note": "所有金额与自测仅在你当前浏览器本地计算，绝不上传或保存至服务器。",
+        }
+        yield {"type": "wealth_day_card", "wealth_day": wealth_day_res}
+        yield {"type": "status", "text": "巴菲特正在为你整理财富日要点…"}
     # Priority 1: Earnings Straddle Kelly v2 audit (public tickers only; never exposes private paper ledger)
-    kelly_intent = kelly_bridge.detect_kelly_intent(last_user)
-    if kelly_intent and kelly_intent.get("kind") == "straddle_eval":
+    elif (kelly_intent := kelly_bridge.detect_kelly_intent(last_user)) and kelly_intent.get("kind") == "straddle_eval":
         yield {"type": "status", "text": f"正在拉取 {kelly_intent['ticker']} 期权盘口与 ApexVol 历史，做 Kelly v2 审计…"}
         try:
             kelly_res = kelly_bridge.evaluate_ticker_straddle(kelly_intent["ticker"])
@@ -311,6 +322,32 @@ def stream_public_chat(body: dict[str, Any]) -> Generator[dict[str, Any], None, 
         }
         return
 
+    if wealth_day_res:
+        final_text = full_text or (
+            "**已为你打开「财富日 · 一页纸操作手册」交互工作卡（纯本地计算，零数据上传）。**\n\n"
+            "- 先填你的真实月花销、流动现金和投资额，立刻算出**自由月数**与 **50% 暴跌压力测试**；\n"
+            "- 勾选 6 项**归零审计红线** + 做完 6 题**诚实镜子**，确定你是「指数建设者 / 核心加信念 / 商业分析师」；\n"
+            "- 最后一键导出可打印的**《一页纸个人财富操作手册》+《−30% 崩盘信》**，今天只写规矩，严禁交易。\n\n"
+            "> 仅为个人财务整理与纪律演练工具，不构成投资建议。"
+        )
+        if not full_text:
+            yield {"type": "delta", "text": final_text}
+        yield {
+            "type": "done",
+            "engine": engine,
+            "chart": None,
+            "macro": None,
+            "kelly": None,
+            "wealth_day": wealth_day_res,
+            "card": None,
+            "text": final_text,
+            "meta": {
+                "first_text_ms": first_text_ms if first_text_ms is not None else int((time.monotonic() - t0) * 1000),
+                "duration_ms": int((time.monotonic() - t0) * 1000),
+            },
+        }
+        return
+
     if full_text:
         yield {
             "type": "done",
@@ -350,6 +387,7 @@ def handle_chat(body: dict[str, Any]) -> dict[str, Any]:
     chart: dict[str, Any] | None = None
     macro: dict[str, Any] | None = None
     kelly: dict[str, Any] | None = None
+    wealth_day_obj: dict[str, Any] | None = None
     chunks: list[str] = []
     for ev in stream_public_chat(body):
         et = ev.get("type")
@@ -361,6 +399,8 @@ def handle_chat(body: dict[str, Any]) -> dict[str, Any]:
             macro = ev["macro"]
         elif et == "kelly_card" and ev.get("kelly"):
             kelly = ev["kelly"]
+        elif et == "wealth_day_card" and ev.get("wealth_day"):
+            wealth_day_obj = ev["wealth_day"]
         elif et == "delta":
             chunks.append(str(ev.get("text") or ""))
         elif et == "done":
@@ -370,6 +410,7 @@ def handle_chat(body: dict[str, Any]) -> dict[str, Any]:
         "chart": last_done.get("chart") or chart,
         "macro": last_done.get("macro") or macro,
         "kelly": last_done.get("kelly") or kelly,
+        "wealth_day": last_done.get("wealth_day") or wealth_day_obj,
         "card": last_done.get("card"),
         "text": last_done.get("text") if last_done.get("text") is not None else "".join(chunks),
         "meta": last_done.get("meta") or {},
