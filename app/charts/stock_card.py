@@ -474,8 +474,21 @@ def brief(dd):
         "layers": ["%s%s/%s" % (l["name"], l["dir_short"], l["pos_text"][2:]) for l in dd["layers"]],
         "up": [(f(x["price"]), x["labels"][0]) for x in dd["levels_up"]],
         "down": [(f(x["price"]), x["labels"][0]) for x in dd["levels_down"]],
-        "scen": dd["scenarios"] and {k: dd["scenarios"][k] for k in ("n", "up", "base", "down")},
-        "hist": [dd["history"]["n"], dd["history"]["level"]["code"]] + [(x["median"], x["up_prob"]) for x in dd["history"]["fwd"]],
+        "beta": dd.get("beta"),
+        "scen": dd["scenarios"] and {
+            k: dd["scenarios"].get(k)
+            for k in ("n", "up", "base", "down", "up_target", "down_target", "base_rate", "ci", "ci_note", "blocks")
+        },
+        "hist": [dd["history"]["n"], dd["history"]["level"]["code"]] + [
+            {
+                "h": x["horizon"],
+                "med": x["median"],
+                "up": x["up_prob"],
+                "up_ci": x.get("up_ci"),
+                "base_up": (x.get("base_rate") or {}).get("up_prob"),
+            }
+            for x in dd["history"]["fwd"]
+        ],
         "ratings": dd.get("ratings") and [dd["ratings"]["buy"], dd["ratings"]["hold"], dd["ratings"]["sell"]],
         "news": ["%s %s" % (x["date"], x["title"]) for x in dd.get("news", [])],
         "auto_risk": auto_risk(dd), "errors": dd["errors"],

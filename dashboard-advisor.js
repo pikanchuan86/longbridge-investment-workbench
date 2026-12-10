@@ -322,6 +322,46 @@
     return `<article class="adv-chart-card"><div class="adv-chart-head"><div class="adv-chart-title-wrap"><span class="adv-seal">研</span><div><h3 class="adv-chart-title">${esc(cd.name || cd.symbol)} <span style="font-family:var(--font-mono);font-size:14px;color:var(--muted)">${esc(cd.symbol || '')}</span></h3><div class="sub" style="margin:2px 0 0">${esc(cd.exchange || '')} · ${esc(cd.quote_time || cd.date || '')}</div></div></div><div class="adv-chart-price"><strong>${n(p.last, 2)}</strong> <span class="${Number(p.chg_pct) >= 0 ? 'bad' : 'good'}" style="font-weight:700">${sign(p.chg_pct)}%</span><div class="sub" style="margin:2px 0 0">距高点 ${pct(p.ytd_drawdown)} · 波动 ${pct(vol.ann20)}</div></div></div><div class="adv-layers-grid">${layersHtml}</div>${scenHtml}<div class="adv-levels-grid">${lvBox('压力位', cd.levels_up)}${lvBox('支撑位', cd.levels_down)}${lvBox('止损参考', cd.stops)}</div>${pngBlock}</article>`;
   }
 
+  function renderMacroCard(macro) {
+    if (!macro || !Array.isArray(macro.series)) return '';
+    const d = macro.derived || {};
+    const spreadBadge = d.spread_10y_2y_bp != null
+      ? `<span class="pill ${d.spread_10y_2y_bp < 0 ? 'high' : 'pass'}">10Y−2Y ${d.spread_10y_2y_bp >= 0 ? '+' : ''}${d.spread_10y_2y_bp}bp · ${esc(d.curve_label || '')}</span>`
+      : '';
+    const tiles = macro.series.map((s) => {
+      if (s.error) return `<div class="pro-mini-tile"><span>${esc(s.name)}</span><strong>—</strong><small class="sub" style="margin:2px 0 0">${esc(s.error)}</small></div>`;
+      const u = s.unit === '指数' ? '' : (s.unit || '');
+      let sub = '';
+      if (s.prior != null) sub = `上期 ${s.prior}% · ${s.as_of || ''}`;
+      else if (s.chg_1m != null) {
+        const chg = s.id === 'UNRATE' ? `${s.chg_1m >= 0 ? '+' : ''}${s.chg_1m.toFixed(1)}pp`
+          : (s.unit === '%' ? `${s.chg_1m >= 0 ? '+' : ''}${Math.round(s.chg_1m * 100)}bp` : `${s.chg_1m >= 0 ? '+' : ''}${s.chg_1m.toFixed(2)}`);
+        sub = `1月 ${chg} · ${s.as_of || ''}`;
+      } else {
+        sub = s.as_of || '';
+      }
+      return `<div class="pro-mini-tile"><span>${esc(s.name)}</span><strong>${esc(String(s.value))}${esc(u)}</strong><small class="sub" style="margin:2px 0 0">${esc(sub)}</small></div>`;
+    }).join('');
+    const notes = macro.series.filter((s) => s.note).map((s) => `${s.name}：${s.note}`).concat(macro.errors || []);
+    const noteHtml = notes.length ? `<div class="sub" style="margin:8px 0 0">口径说明：${esc(notes.join('；'))}</div>` : '';
+    return `<article class="adv-chart-card"><div class="adv-chart-head"><div class="adv-chart-title-wrap"><span class="adv-seal">宏</span><div><h3 class="adv-chart-title">${esc(macro.title || '美国宏观快照 · FRED')}</h3><div class="sub" style="margin:2px 0 0">取数 ${esc(macro.generated_bj || '')} 北京 · 免密钥公开 CSV</div></div></div><div>${spreadBadge}</div></div><div class="adv-card-metrics">${tiles}</div>${noteHtml}</article>`;
+  }
+
+  function renderKellyCard(k) {
+    if (!k || !k.symbol) return '';
+    const isPass = k.verdict === 'pass';
+    const badgeCls = isPass ? 'pass' : 'high';
+    const legs = k.legs || {};
+    const legRow = (side, label) => {
+      const l = legs[side] || {};
+      return `<tr><td><strong>${label}</strong></td><td><code>${esc(l.symbol || '—')}</code></td><td>${l.bid ?? '—'} / ${l.ask ?? '—'}</td><td>${l.spread_pct != null ? `${l.spread_pct}%` : '—'}</td><td>${l.oi ?? '—'}</td><td>${l.iv != null ? `${l.iv}%` : '—'}</td></tr>`;
+    };
+    const reasonsHtml = (k.reasons || []).length
+      ? `<div class="sub" style="margin:8px 0 0">判定依据：${esc(k.reasons.join('；'))}</div>`
+      : '';
+    return `<article class="adv-chart-card"><div class="adv-chart-head"><div class="adv-chart-title-wrap"><span class="adv-seal">凯</span><div><h3 class="adv-chart-title">${esc(k.symbol)} 财报双买 Kelly v2 审计</h3><div class="sub" style="margin:2px 0 0">现价 ${esc(String(k.spot ?? '—'))} · 到期 ${esc(k.expiry || '—')} · ATM ${esc(String(k.strike ?? '—'))} · ${esc(k.kelly_fraction_label || '')}</div></div></div><div><span class="pill ${badgeCls}">${esc(isPass ? '通过硬门' : '别下注')}</span></div></div><div class="adv-card-metrics"><div class="pro-mini-tile"><span>一组真实 Ask 成本</span><strong>$${esc(String(k.cost_per_pair_usd ?? '—'))}</strong><small class="sub" style="margin:2px 0 0">占股价 ${k.straddle_mid_pct ?? '—'}%（定价 ${k.cost_vs_apex_priced ?? '—'}×）</small></div><div class="pro-mini-tile"><span>扣成本收缩后净期望</span><strong class="${(k.mean_r_net_pct ?? 0) > 0 ? 'good' : 'bad'}">${k.mean_r_net_pct != null ? `${k.mean_r_net_pct >= 0 ? '+' : ''}${k.mean_r_net_pct}%` : '—'}</strong><small class="sub" style="margin:2px 0 0">${k.n_quarters ?? '—'}季均值 ${k.mean_ratio_raw ?? '—'} → ${k.mean_ratio_shrunk ?? '—'}</small></div><div class="pro-mini-tile"><span>Bootstrap p(r≤0)</span><strong class="${(k.p_mean_le0 ?? 1) < 0.1 ? 'good' : 'bad'}">${k.p_mean_le0 != null ? `${(k.p_mean_le0 * 100).toFixed(1)}%` : '—'}</strong><small class="sub" style="margin:2px 0 0">门槛 &lt; 10% · 跨样本先验 ${k.prior_tickers || 0} 只</small></div><div class="pro-mini-tile"><span>建议仓位 f</span><strong>${k.f_used_pct ?? 0}%</strong><small class="sub" style="margin:2px 0 0">对数全凯利 ${k.kelly_log_full_pct ?? 0}%</small></div></div><div class="adv-table-wrap"><table><thead><tr><th>腿</th><th>合约</th><th>买/卖</th><th>价差</th><th>OI</th><th>IV</th></tr></thead><tbody>${legRow('C', 'Call')}${legRow('P', 'Put')}</tbody></table></div>${reasonsHtml}</article>`;
+  }
+
   function renderVerdictCard(card, turnIdx) {
     if (!card || !card.headline) return '';
     const riskCls = card.risk_level === 'high' ? 'risk-high' : card.risk_level === 'low' ? 'risk-low' : 'risk-medium';
@@ -347,11 +387,11 @@
     const chat = activeChat();
     if (!chat || !chat.messages.length) {
       const prompts = [
-        '帮我体检一下持仓风险',
+        '分析蔚来美股',
+        '看看美国宏观数据 FRED',
+        '测算 NVDA 财报双买凯利',
         '今天 A 股复盘一下',
-        '分析英伟达 NVDA.US',
         '看看比特币走势',
-        '如果美股大跌 25%，我会怎样？',
       ];
       box.innerHTML = `<div class="adv-welcome-pure"><div class="adv-avatar-hero" aria-hidden="true">陶</div><h1>我是陶朱</h1><p>把你的持仓、股票、加密货币或大盘告诉我。<br>我先算清账和概率，再跟你说真话。</p><div class="adv-prompts-quiet">${prompts.map((q) => `<button type="button" class="adv-prompt-pill" data-starter-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
       box.querySelectorAll('[data-starter-q]').forEach((btn) => {
@@ -365,10 +405,12 @@
         return `<div class="adv-turn user"><div class="adv-user-bubble">${esc(msg.content)}</div></div>`;
       }
       const chartHtml = msg.chart ? renderChartCard(msg.chart) : '';
-      // Avoid stacking a duplicate verdict card when a rich chart card is already shown
-      const cardHtml = !msg.chart && msg.card ? renderVerdictCard(msg.card, idx) : '';
+      const macroHtml = msg.macro ? renderMacroCard(msg.macro) : '';
+      const kellyHtml = msg.kelly ? renderKellyCard(msg.kelly) : '';
+      // Avoid stacking a duplicate verdict card when a rich data/chart card is already shown
+      const cardHtml = !(msg.chart || msg.macro || msg.kelly) && msg.card ? renderVerdictCard(msg.card, idx) : '';
       const bodyHtml = renderAdvisorMarkdown(msg.content);
-      const pendingHint = msg.streaming && !bodyHtml && !chartHtml ? `<div class="sub">${esc(msg.statusText || '陶朱正在取数算账…')}</div>` : '';
+      const pendingHint = msg.streaming && !bodyHtml && !chartHtml && !macroHtml && !kellyHtml ? `<div class="sub">${esc(msg.statusText || '陶朱正在取数算账…')}</div>` : '';
       const errHtml = msg.error ? `<div class="notice" style="display:block;margin:0">${esc(msg.error)}</div>` : '';
       const isLast = idx === chat.messages.length - 1;
       const resolvedFollowups = Array.isArray(msg.followups) && msg.followups.length
@@ -379,7 +421,7 @@
         : (isLast && !msg.streaming && resolvedFollowups.length
           ? `<div class="adv-followups">${resolvedFollowups.map((q) => `<button type="button" class="adv-followup-btn" data-adv-followup="${esc(q)}">${esc(q)}</button>`).join('')}</div>`
           : '');
-      return `<div class="adv-turn assistant"><div class="adv-assistant-wrap"><div class="adv-speaker-row"><span class="adv-person-seal" style="width:22px;height:22px;font-size:11px" aria-hidden="true">陶</span><b>陶朱</b></div>${chartHtml}${cardHtml}${bodyHtml ? `<div class="adv-md">${bodyHtml}</div>` : ''}${pendingHint}${errHtml}${followups}</div></div>`;
+      return `<div class="adv-turn assistant"><div class="adv-assistant-wrap"><div class="adv-speaker-row"><span class="adv-person-seal" style="width:22px;height:22px;font-size:11px" aria-hidden="true">陶</span><b>陶朱</b></div>${chartHtml}${macroHtml}${kellyHtml}${cardHtml}${bodyHtml ? `<div class="adv-md">${bodyHtml}</div>` : ''}${pendingHint}${errHtml}${followups}</div></div>`;
     }).join('');
 
     bindMessageActions(box, chat);
@@ -443,7 +485,7 @@
     if (!chat.messages.length) chat.title = text.slice(0, 20) + (text.length > 20 ? '…' : '');
     chat.updatedAt = new Date().toISOString();
     chat.messages.push({ role: 'user', content: text });
-    const assistantMsg = { role: 'assistant', content: '', card: null, chart: null, engine: '', statusText: '', followups: [], followupsLoading: false, streaming: true, error: '' };
+    const assistantMsg = { role: 'assistant', content: '', card: null, chart: null, macro: null, kelly: null, engine: '', statusText: '', followups: [], followupsLoading: false, streaming: true, error: '' };
     chat.messages.push(assistantMsg);
     ADV.streaming = true;
     ADV.abortCtrl = new AbortController();
@@ -487,6 +529,8 @@
         const data = await res.json();
         if (data.engine) assistantMsg.engine = data.engine;
         if (data.chart) assistantMsg.chart = data.chart;
+        if (data.macro) assistantMsg.macro = data.macro;
+        if (data.kelly) assistantMsg.kelly = data.kelly;
         if (data.card) assistantMsg.card = data.card;
         assistantMsg.content = data.text || data.content || '';
       }
@@ -517,8 +561,8 @@
         body: JSON.stringify({
           question,
           answer: answer.slice(0, 2400),
-          symbol: msg.chart?.symbol || msg.card?.symbol || '',
-          chart_title: msg.chart?.title || '',
+          symbol: msg.chart?.symbol || msg.kelly?.symbol || msg.card?.symbol || '',
+          chart_title: msg.chart?.title || msg.kelly?.title || msg.macro?.title || '',
         }),
       });
       if (res.ok) {
@@ -539,6 +583,8 @@
     if (ev.type === 'meta' && ev.engine) msg.engine = ev.engine;
     else if (ev.type === 'status' && ev.text) msg.statusText = ev.text;
     else if (ev.type === 'chart_card' && ev.chart) msg.chart = ev.chart;
+    else if (ev.type === 'macro_card' && ev.macro) msg.macro = ev.macro;
+    else if (ev.type === 'kelly_card' && ev.kelly) msg.kelly = ev.kelly;
     else if (ev.type === 'delta') msg.content += ev.text || '';
     else if (ev.type === 'card' && ev.card) msg.card = ev.card;
     else if (ev.type === 'done') {
@@ -546,6 +592,8 @@
       if (ev.text != null) msg.content = ev.text;
       if (ev.card) msg.card = ev.card;
       if (ev.chart) msg.chart = ev.chart;
+      if (ev.macro) msg.macro = ev.macro;
+      if (ev.kelly) msg.kelly = ev.kelly;
     } else if (ev.type === 'error') msg.error = ev.error || '发生错误';
   }
 

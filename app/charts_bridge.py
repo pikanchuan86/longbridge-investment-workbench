@@ -141,6 +141,7 @@ def _compact_stock_or_crypto_card(dd: dict[str, Any], kind: str) -> dict[str, An
             "low": price.get("low"),
         },
         "vol": {"ann20": vol.get("ann20"), "pctile_3y": vol.get("pctile_3y"), "tag": vol.get("tag")},
+        "beta": dd.get("beta"),
         "valuation": {"pe": val.get("pe"), "tag": val.get("tag"), "pct_cheaper": val.get("pct_cheaper")},
         "crypto": dd.get("crypto") if kind == "crypto" else None,
         "fund_summary": {

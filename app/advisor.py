@@ -20,6 +20,8 @@ from typing import Any, Generator
 
 from core import DATA_DIR, decimal, load_config
 import charts_bridge
+import kelly_bridge
+import macro_fred
 import research_library
 from storage import decision_review
 
@@ -526,6 +528,7 @@ def build_system_prompt(perspective_id: str, context_json: str) -> str:
 - 绝不披露底层大模型名称或供应商（如 Qwen/DeepSeek/OpenAI/Claude 等）；被问起时回答“我是陶朱 AI 投顾引擎”。
 - **严格只读安全边界**：绝不帮用户下单、改单、撤单，绝不承诺收益，绝不预测精确股价或目标点位，绝不给“现在必须满仓买/卖”的指令。
 - **零幻觉数据纪律**：所有账户数字、持仓权重、盈亏、Beta、保证金、期权到期天数必须严格取自下方【确定性组合事实】或工具返回；缺失字段（尤其是无实时报价期权）必须明说“未知/无报价”，绝不编造或按零计算。
+- **股票分析五道关（完整分析单标的或赔率时逐项落实）**：(1) 空方论证与改判条件（先列≥2条数据支撑的硬伤，给基本面失效条件+价格/事件改判条件，止损价不算改判条件）；(2) 基准率检查（概率与全历史基准率并列，无基准不给数）；(3) 贝塔剥离（引用相对指数 60 日 Beta 与超额收益，超额≈0 不硬编个股逻辑）；(4) 结论太好先找 bug（超高胜率/赔率先查成本口径与小样本偏差）；(5) 小样本凯利（先扣成本并向基准收缩，样本<20 最多 1/4 凯利，≥20 半凯利，单笔≤25%，同日多注按 1/√n 且合计≤1.5倍，不够最小单位明说下不了，f*≤0 写别下注）。
 - {persp["prompt"]}
 
 # 输出结构（仿照高信噪比研判卡）
@@ -935,18 +938,43 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
     connected, model_id = _probe_model(cfg)
     offline_env = str(os.environ.get("WORKBENCH_ADVISOR_OFFLINE") or "").strip().lower() in ("1", "true", "yes")
 
-    # Jianlian-style pre-grounding: detect Stock / Crypto / A-share review chart intent
+    # Pre-grounding: Kelly v2 straddle audit / FRED Macro / Stock-Crypto-AShare chart card
     chart_res: dict[str, Any] | None = None
-    chart_intent = charts_bridge.detect_chart_intent(last_user)
-    if chart_intent and (not offline_env or payload.get("allow_charts_offline")):
+    macro_res: dict[str, Any] | None = None
+    kelly_res: dict[str, Any] | None = None
+
+    kelly_intent = kelly_bridge.detect_kelly_intent(last_user)
+    if kelly_intent and kelly_intent.get("kind") == "straddle_eval" and (not offline_env or payload.get("allow_charts_offline")):
         try:
-            chart_res = charts_bridge.run_chart_card(chart_intent["kind"], chart_intent.get("symbol"), chart_intent.get("date"))
+            kelly_res = kelly_bridge.evaluate_ticker_straddle(kelly_intent["ticker"])
         except Exception as exc:
-            yield {"type": "tool", "name": f"chart_{chart_intent['kind']}", "summary": f"研判取数提醒：{str(exc)[:80]}"}
+            yield {"type": "tool", "name": "kelly_straddle", "summary": f"Kelly v2 审计提醒：{str(exc)[:80]}"}
+    elif macro_fred.detect_macro_intent(last_user) and (not offline_env or payload.get("allow_charts_offline")):
+        try:
+            macro_res = macro_fred.fetch_macro_snapshot()
+        except Exception as exc:
+            yield {"type": "tool", "name": "macro_fred", "summary": f"FRED 宏观取数提醒：{str(exc)[:80]}"}
+    else:
+        chart_intent = charts_bridge.detect_chart_intent(last_user)
+        if chart_intent and (not offline_env or payload.get("allow_charts_offline")):
+            try:
+                chart_res = charts_bridge.run_chart_card(chart_intent["kind"], chart_intent.get("symbol"), chart_intent.get("date"))
+            except Exception as exc:
+                yield {"type": "tool", "name": f"chart_{chart_intent['kind']}", "summary": f"研判取数提醒：{str(exc)[:80]}"}
 
     if not connected or not model_id:
         yield {"type": "meta", "engine": "deterministic", "perspective": perspective_id}
-        if chart_res:
+        if kelly_res:
+            yield {"type": "tool", "name": "kelly_straddle", "summary": f"已完成 {kelly_res['symbol']} Kelly v2 审计"}
+            yield {"type": "kelly_card", "kelly": kelly_res}
+            body = kelly_bridge.format_kelly_markdown(kelly_res)
+            card = None
+        elif macro_res:
+            yield {"type": "tool", "name": "macro_fred", "summary": "已拉取 FRED 8 项美国宏观公开指标"}
+            yield {"type": "macro_card", "macro": macro_res}
+            body = macro_fred.format_macro_markdown(macro_res)
+            card = None
+        elif chart_res:
             yield {"type": "tool", "name": f"chart_{chart_res['kind']}", "summary": f"已生成 {chart_res['title']} 研判卡（{chart_res['seconds']['data']}s 取数 / {chart_res['seconds']['render']}s 出图）"}
             yield {"type": "chart_card", "chart": chart_res}
             card, body = _chart_deterministic_summary(chart_res, perspective_id)
@@ -956,22 +984,31 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
                 yield {"type": "tool", **t}
         for i in range(0, len(body), 36):
             yield {"type": "delta", "text": body[i : i + 36]}
-        yield {"type": "card", "card": card}
-        yield {"type": "done", "engine": "deterministic", "text": body, "card": card, "chart": chart_res}
+        if card:
+            yield {"type": "card", "card": card}
+        yield {"type": "done", "engine": "deterministic", "text": body, "card": card, "chart": chart_res, "macro": macro_res, "kelly": kelly_res}
         return
 
     yield {"type": "meta", "engine": "llm", "perspective": perspective_id}
-    if chart_res:
+    if kelly_res:
+        yield {"type": "tool", "name": "kelly_straddle", "summary": f"已完成 {kelly_res['symbol']} Kelly v2 审计"}
+        yield {"type": "kelly_card", "kelly": kelly_res}
+    elif macro_res:
+        yield {"type": "tool", "name": "macro_fred", "summary": "已拉取 FRED 8 项美国宏观公开指标"}
+        yield {"type": "macro_card", "macro": macro_res}
+    elif chart_res:
         yield {"type": "tool", "name": f"chart_{chart_res['kind']}", "summary": f"已生成 {chart_res['title']} 研判卡（{chart_res['seconds']['data']}s 取数 / {chart_res['seconds']['render']}s 出图）"}
         yield {"type": "chart_card", "chart": chart_res}
     context_json = build_portfolio_context(snapshot, lib, dec)
-    extra_chart = (
-        f"\n\n# 本轮确定性研判出图数据（必须严格基于此摘要点评，绝不编造数字，末尾注明非投资建议）\n"
-        f"{json.dumps(chart_res['brief'], ensure_ascii=False)}"
-        if chart_res else ""
-    )
-    messages: list[dict[str, Any]] = [{"role": "system", "content": build_system_prompt(perspective_id, context_json) + extra_chart}, *user_messages]
-    if not chart_res:
+    extra_ctx = ""
+    if kelly_res:
+        extra_ctx = f"\n\n# 本轮财报双买 Kelly v2 审计数据（必须严格依据此数据给出诚实结论，绝不下单）\n{json.dumps(kelly_res, ensure_ascii=False)}"
+    elif macro_res:
+        extra_ctx = f"\n\n# 本轮 FRED 美国宏观实时数据（必须严格基于此摘要解读利率、通胀与风控节奏）\n{json.dumps(macro_res, ensure_ascii=False)}"
+    elif chart_res:
+        extra_ctx = f"\n\n# 本轮确定性研判出图数据（必须严格基于此摘要落实五道关，引用 beta 与 base_rate，绝不编造数字，末尾注明非投资建议）\n{json.dumps(chart_res['brief'], ensure_ascii=False)}"
+    messages: list[dict[str, Any]] = [{"role": "system", "content": build_system_prompt(perspective_id, context_json) + extra_ctx}, *user_messages]
+    if not (chart_res or macro_res or kelly_res):
         yield {"type": "tool", "name": "get_portfolio_snapshot", "summary": f"已载入 {len(((snapshot.get('normalized') or {}).get('account') or {}).get('positions') or [])} 项实时持仓与风控事实"}
 
     captured_drafts: dict[str, Any] = {}
@@ -1093,7 +1130,7 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
             card.update(captured_drafts)
         if card:
             yield {"type": "card", "card": card}
-        yield {"type": "done", "engine": "llm", "text": clean_body, "card": card, "chart": chart_res}
+        yield {"type": "done", "engine": "llm", "text": clean_body, "card": card, "chart": chart_res, "macro": macro_res, "kelly": kelly_res}
     except Exception:
         if streamed_any:
             yield {"type": "error", "error": "本地推理连接中断，已保留已输出内容。"}
