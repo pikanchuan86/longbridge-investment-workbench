@@ -10,7 +10,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('dialog',lambda dialog:dialog.accept())
-    page.goto('http://127.0.0.1:8876/')
+    page.goto('http://127.0.0.1:8876/?view=cockpit')
     page.wait_for_load_state('networkidle')
     assert page.locator('#nav').inner_text()!='—'
     assert page.locator('#libraryState').inner_text().startswith('已有 1 份报告')

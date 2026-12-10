@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
+from advisor import advisor_status, stream_advisor_reply  # noqa: E402
 from alerts import notification_status  # noqa: E402
 from backups import DailyBackups  # noqa: E402
 from core import DATA_DIR, decimal, load_config, read_json_safe  # noqa: E402
@@ -28,7 +29,7 @@ from storage import add_decision, decision_review, update_decision  # noqa: E402
 
 REFRESH_JOBS = RefreshJobs()
 DAILY_BACKUPS = DailyBackups()
-STATIC_ASSETS = {"/dashboard.js", "/dashboard-v4.js", "/dashboard-pro.js", "/dashboard-bootstrap.js", "/dashboard.css"}
+STATIC_ASSETS = {"/dashboard.js", "/dashboard-v4.js", "/dashboard-pro.js", "/dashboard-advisor.js", "/dashboard-bootstrap.js", "/dashboard.css"}
 CASH_FLOW_TEMPLATE = b"source_id,account_key,occurred_at,currency,amount,flow_type,transfer_id,fx_rate_to_base\n"
 
 
@@ -88,6 +89,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_json(self, status: int, payload: object) -> None:
         self.send_bytes(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+
+    def send_sse(self, events) -> None:
+        self.send_response(HTTPStatus.OK)
+        for key, value in (
+            ("Content-Type", "text/event-stream; charset=utf-8"),
+            ("Cache-Control", "no-store"),
+            ("X-Accel-Buffering", "no"),
+            ("X-Content-Type-Options", "nosniff"),
+            ("X-Frame-Options", "DENY"),
+            ("Cross-Origin-Resource-Policy", "same-origin"),
+            ("Referrer-Policy", "no-referrer"),
+        ):
+            self.send_header(key, value)
+        self.end_headers()
+        for event in events:
+            try:
+                self.wfile.write(f"data: {json.dumps(event, ensure_ascii=False)}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                break
 
     def read_json(self, max_bytes: int = 64_000) -> dict:
         length = int(self.headers.get("Content-Length", "0"))
@@ -169,6 +190,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_bytes(HTTPStatus.OK, report_preview(target).encode("utf-8"), "text/markdown; charset=utf-8")
 
         json_routes = {
+            "/api/advisor/status": advisor_status,
             "/api/backup-status": DAILY_BACKUPS.status,
             "/api/decisions": self.current_decision_review,
             "/api/health": self._health_payload,
@@ -190,6 +212,8 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         try:
+            if path == "/api/advisor/chat":
+                return self.send_sse(stream_advisor_reply(self.read_json(256_000)))
             if path == "/api/backup":
                 state = DAILY_BACKUPS.run_if_due(force=True)
                 if state["status"] == "ok":

@@ -141,16 +141,17 @@ class InvariantsLintTests(unittest.TestCase):
 
 
     def test_storage_decision_journal_has_no_order_execution_imports(self) -> None:
-        storage_src = (ROOT / "app" / "storage.py").read_text(encoding="utf-8")
-        tree = ast.parse(storage_src)
-        imported = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                imported.update(alias.name for alias in node.names)
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                imported.add(node.module)
-        self.assertNotIn("longbridge_client", imported)
-        self.assertNotIn("subprocess", imported)
+        for rel in ("storage.py", "advisor.py"):
+            src = (ROOT / "app" / rel).read_text(encoding="utf-8")
+            tree = ast.parse(src)
+            imported = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    imported.update(alias.name for alias in node.names)
+                elif isinstance(node, ast.ImportFrom) and node.module:
+                    imported.add(node.module)
+            self.assertNotIn("longbridge_client", imported, f"{rel} must not import longbridge_client")
+            self.assertNotIn("subprocess", imported, f"{rel} must not import subprocess")
 
 
 if __name__ == "__main__":

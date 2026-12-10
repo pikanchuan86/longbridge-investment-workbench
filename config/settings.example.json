@@ -225,5 +225,12 @@
     "target": "",
     "remind_hours": 24,
     "margin_buffer_critical_pct": 10
+  },
+  "advisor": {
+    "enabled": true,
+    "base_url": "http://127.0.0.1:8805/v1",
+    "model": "auto",
+    "api_key": "",
+    "timeout_seconds": 90
   }
 }

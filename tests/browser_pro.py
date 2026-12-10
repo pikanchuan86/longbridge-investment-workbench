@@ -12,7 +12,7 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: d.accept())
-    page.goto("http://127.0.0.1:8876/")
+    page.goto("http://127.0.0.1:8876/?view=cockpit")
     page.wait_for_load_state("networkidle")
 
     # 1. Briefing & Allocation Strip rendered

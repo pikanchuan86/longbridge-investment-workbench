@@ -905,10 +905,17 @@
     };
 
     $('proDrawerFooter').innerHTML = `
-      <button type="button" id="proDrawerPlan">发起决策计划</button>
+      <button type="button" id="proDrawerAsk">问投顾分析</button>
+      <button type="button" class="ghost" id="proDrawerPlan">发起决策计划</button>
       <button type="button" class="ghost" id="proDrawerWs">在工作区打开</button>
       <button type="button" class="ghost" id="proDrawerOpt">期权盈亏推演</button>
       <button type="button" class="ghost" id="proDrawerRes">去研究库</button>`;
+    $('proDrawerAsk').onclick = () => {
+      closeDrawer();
+      if (typeof window.openAdvisorWithPrompt === 'function') {
+        window.openAdvisorWithPrompt(`帮我深度复核 ${symbol} 的当前仓位、风险、理由卡与下跌情景，并给出证伪条件建议。`);
+      }
+    };
     $('proDrawerPlan').onclick = () => { closeDrawer(); prepareHolding(symbol); };
     $('proDrawerWs').onclick = () => { closeDrawer(); goTab('account'); selectWorkspaceSymbol(symbol, { scroll: true }); };
     $('proDrawerOpt').onclick = () => {
@@ -966,6 +973,7 @@
       });
     }
     items.push(
+      { label: '前往：投资顾问 Agent 对话主屏', meta: '与私人投顾实时对话、组合体检与多视角拆解', keywords: 'advisor chat 投顾 顾问 对话', run: () => { if (typeof window.setAdvisorMode === 'function') window.setAdvisorMode('advisor'); } },
       { label: '启动：实时组合压力测试模拟器', meta: '拖动下跌冲击滑块测算净资产与杠杆', keywords: 'stress 压力测试 风险 回撤', run: () => { goTab('risk'); $('proStressSimCard')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); } },
       { label: '启动：期权到期盈亏曲线实验室', meta: '可视化 Long Call / Straddle / CSP 到期盈亏', keywords: 'option payoff 期权 盈亏', run: () => { goTab('options'); $('proPayoffCard')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); } },
       { label: `切换主题：${PRO.theme === 'dark' ? '浅色暖纸模式' : '深色终端模式'}`, meta: '私人银行浅色 / 专业深色一键切换', keywords: 'theme dark light 深色 浅色 主题', run: () => applyTheme(PRO.theme === 'dark' ? 'light' : 'dark') },
