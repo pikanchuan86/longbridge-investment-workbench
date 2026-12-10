@@ -179,11 +179,11 @@
             <div class="adv-composer-dock">
               <div class="adv-composer-inner">
                 <div class="adv-composer-box">
-                  <textarea id="advInput" rows="1" placeholder="问巴菲特：体检组合风险、测算大跌 25% 回撤、复核持仓理由或起草决策计划…"></textarea>
+                  <textarea id="advInput" rows="1" placeholder="问格林厄姆：体检组合风险、测算大跌 25% 回撤、复核持仓理由或起草决策计划…"></textarea>
                   <button type="button" class="adv-send-btn" id="advSendBtn">发送</button>
                 </div>
                 <div class="adv-composer-foot">
-                  <span>巴菲特 AI 投顾（非本人，严格只读）· 绝不下单、绝不编造缺失报价 · 最终交易须在券商端由本人确认</span>
+                  <span>格林厄姆 AI 投顾（严格只读）· 绝不下单、绝不编造缺失报价 · 最终交易须在券商端由本人确认</span>
                   <span>Enter 发送 · Shift+Enter 换行</span>
                 </div>
               </div>
@@ -221,7 +221,7 @@
   }
 
   function createNewChat() {
-    const chat = { id: uid(), title: '向巴菲特咨询', updatedAt: new Date().toISOString(), perspective: ADV.perspective, messages: [] };
+    const chat = { id: uid(), title: '向格林厄姆咨询', updatedAt: new Date().toISOString(), perspective: ADV.perspective, messages: [] };
     ADV.chats.unshift(chat);
     ADV.activeId = chat.id;
     saveChats();
@@ -329,7 +329,7 @@
     if (sym) actions.push(`<button type="button" class="ghost table-action" data-adv-sym="${esc(sym)}" style="margin:0">深度透视 ${esc(sym)}</button>`);
     actions.push(`<button type="button" class="ghost table-action" data-card-stress="1" style="margin:0">打开压力模拟器</button>`);
     actions.push(`<button type="button" class="ghost table-action" data-card-copy="${turnIdx}" style="margin:0">复制研判</button>`);
-    return `<article class="adv-card ${riskCls}"><div class="adv-card-top"><div><span class="pill ${riskPill}">${riskLabel}</span><span class="pill">${esc(card.stance || '重点复核')}</span>${sym ? `<button type="button" class="adv-sym-link" data-adv-sym="${esc(sym)}">${esc(sym)}</button>` : ''}</div><span class="pro-eyebrow" style="margin:0">巴菲特研判</span></div><h3 class="adv-card-headline">${esc(card.headline)}</h3>${metricsHtml}${sigHtml}<div class="adv-card-actions">${actions.join('')}</div></article>`;
+    return `<article class="adv-card ${riskCls}"><div class="adv-card-top"><div><span class="pill ${riskPill}">${riskLabel}</span><span class="pill">${esc(card.stance || '重点复核')}</span>${sym ? `<button type="button" class="adv-sym-link" data-adv-sym="${esc(sym)}">${esc(sym)}</button>` : ''}</div><span class="pro-eyebrow" style="margin:0">格林厄姆研判</span></div><h3 class="adv-card-headline">${esc(card.headline)}</h3>${metricsHtml}${sigHtml}<div class="adv-card-actions">${actions.join('')}</div></article>`;
   }
 
   function renderMessages() {
@@ -339,7 +339,7 @@
     if (!chat || !chat.messages.length) {
       const a = D?.normalized?.account || {}, r = D?.risk || {}, m = D?.market_score || {};
       const starters = buildDynamicStarters();
-      box.innerHTML = `<div class="adv-welcome"><div class="adv-welcome-badge">巴菲特 · AI 私人投资顾问</div><h1>今天先核对哪笔风险，还是拆解哪只持仓？</h1><p>已直连你的确定性组合与风控引擎（当前 <b>${(a.positions || []).length}</b> 项持仓 · 净资产 <b>${n(a.net_assets, 0)} ${esc(a.base_currency || 'USD')}</b> · 现金占比 <b>${pct(r.cash_pct)}</b> · 市场分 <b>${m.score ?? '—'}</b>）。严格只读，绝不下单、绝不编造数字。</p><div class="adv-starters">${starters.map((s, i) => `<button type="button" class="adv-starter" data-starter-idx="${i}"><b>${esc(s.title)}</b><span>${esc(s.desc)}</span></button>`).join('')}</div></div>`;
+      box.innerHTML = `<div class="adv-welcome"><div class="adv-welcome-badge">格林厄姆 · AI 私人投资顾问</div><h1>今天先核对哪笔风险，还是拆解哪只持仓？</h1><p>已直连你的确定性组合与风控引擎（当前 <b>${(a.positions || []).length}</b> 项持仓 · 净资产 <b>${n(a.net_assets, 0)} ${esc(a.base_currency || 'USD')}</b> · 现金占比 <b>${pct(r.cash_pct)}</b> · 市场分 <b>${m.score ?? '—'}</b>）。严格只读，绝不下单、绝不编造数字。</p><div class="adv-starters">${starters.map((s, i) => `<button type="button" class="adv-starter" data-starter-idx="${i}"><b>${esc(s.title)}</b><span>${esc(s.desc)}</span></button>`).join('')}</div></div>`;
       box.querySelectorAll('[data-starter-idx]').forEach((btn) => {
         btn.onclick = () => {
           const st = starters[Number(btn.dataset.starterIdx)];

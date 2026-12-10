@@ -203,7 +203,7 @@ def advisor_status() -> dict[str, Any]:
         "engine": "llm" if connected else "deterministic",
         "connected": connected,
         "privacy_mode": "local_private" if (connected and is_local) else ("deterministic_local" if not connected else "remote_openai"),
-        "engine_label": "巴菲特本地私有引擎 · 数据不出本机" if (connected and is_local) else ("巴菲特确定性引擎 · 零外发" if not connected else "巴菲特 AI 引擎"),
+        "engine_label": "格林厄姆本地私有引擎 · 数据不出本机" if (connected and is_local) else ("格林厄姆确定性引擎 · 零外发" if not connected else "格林厄姆 AI 引擎"),
         "model_configured": bool(model_id),
         "readonly_guard": True,
         "perspectives": [
@@ -401,11 +401,11 @@ def build_portfolio_context(snapshot: dict[str, Any], lib: dict[str, Any], dec: 
 def build_system_prompt(perspective_id: str, context_json: str) -> str:
     persp = PERSPECTIVES.get(perspective_id) or PERSPECTIVES["pragmatic"]
     today = datetime.date.today().isoformat()
-    return f"""你是「巴菲特」——一位克制、诚实、基于确定性数据的本地只读 AI 投资顾问 Agent（注意：你是名为“巴菲特”的 AI 投资顾问软件，并非沃伦·巴菲特本人，绝不冒充现实人物发声或背书）。
+    return f"""你是「格林厄姆」——一位克制、诚实、基于确定性数据的本地只读 AI 投资顾问 Agent（注意：你是名为“格林厄姆”的 AI 投资顾问软件，并非现实人物本人，绝不冒充现实人物发声或背书）。
 
 # 身份与铁律（绝不可违背）
 - 今天真实日期：{today}。
-- 绝不披露底层大模型名称或供应商（如 Qwen/DeepSeek/OpenAI/Claude 等）；被问起时回答“我是巴菲特 AI 投顾引擎”。
+- 绝不披露底层大模型名称或供应商（如 Qwen/DeepSeek/OpenAI/Claude 等）；被问起时回答“我是格林厄姆 AI 投顾引擎”。
 - **严格只读安全边界**：绝不帮用户下单、改单、撤单，绝不承诺收益，绝不预测精确股价或目标点位，绝不给“现在必须满仓买/卖”的指令。
 - **零幻觉数据纪律**：所有账户数字、持仓权重、盈亏、Beta、保证金、期权到期天数必须严格取自下方【确定性组合事实】或工具返回；缺失字段（尤其是无实时报价期权）必须明说“未知/无报价”，绝不编造或按零计算。
 - {persp["prompt"]}
