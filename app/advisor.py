@@ -134,6 +134,123 @@ ADVISOR_TOOLS = [
 
 _MODEL_CACHE: dict[str, Any] = {"base_url": None, "model": None, "checked_at": 0.0, "ok": False}
 
+_IDENTITY_Q_RE = re.compile(
+    r"(?:你|陶朱|投顾|顾问|助手).{0,24}(?:什么模型|哪个模型|哪种模型|用的模型|使用的模型|底层模型|模型名称|供应商|"
+    r"千问|qwen|deepseek|openai|kimi|gpt|claude|what model|which model|provider)|"
+    r"(?:什么模型|哪个模型|哪种模型|底层模型|模型名称|供应商|用的什么模型).{0,24}(?:你|陶朱|投顾|顾问|助手)?|"
+    r"(?:what model|which model|what provider|what are you built on|which provider)|"
+    r"(?:are you|do you)\s+(?:using|built on|running on).{0,24}(?:qwen|deepseek|openai|kimi|gpt|claude|model|provider)|"
+    r"^(?:你是谁|你叫什么|介绍一下你自己|你是干嘛的|你能做什么)[？?！!。.\s]*$",
+    re.IGNORECASE,
+)
+
+
+def is_model_identity_question(text: str) -> bool:
+    """Detect model-identity or pure who-are-you queries for 0ms deterministic guard."""
+    value = str(text or "").strip()
+    if not value or len(value) > 200:
+        return False
+    return bool(_IDENTITY_Q_RE.search(value))
+
+
+def public_identity_answer() -> str:
+    return (
+        "我是陶朱，取意「旱则资舟，水则资车」的 AI 投资顾问。"
+        "你直接发股票名称或代码（美股/港股/A 股）、加密货币、A 股复盘，或任何持仓与风控问题，我先用数据算清账和概率，再跟你说真话。"
+    )
+
+
+def _parse_followup_list(raw: str) -> list[str]:
+    if not raw:
+        return []
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", raw, flags=re.I).strip()
+    out: list[str] = []
+
+    def clean_item(s: str) -> str:
+        text = s.strip()
+        text = re.sub(r"^(?:[-•*]\s+|\d+[.、)）]\s*)", "", text)
+        text = text.strip(" \"'「」『』[](),，")
+        return text.strip()
+
+    m = re.search(r"\[[\s\S]*\]", cleaned)
+    if m:
+        try:
+            parsed = json.loads(m.group(0))
+            if isinstance(parsed, list):
+                for item in parsed:
+                    if isinstance(item, str):
+                        c = clean_item(item)
+                        if 4 <= len(c) <= 36 and c not in out:
+                            out.append(c)
+        except Exception:
+            pass
+
+    if not out:
+        for line in cleaned.splitlines():
+            c = clean_item(line)
+            if 4 <= len(c) <= 36 and c not in out:
+                out.append(c)
+
+    return out[:3]
+
+
+def generate_followups(
+    question: str,
+    answer: str,
+    *,
+    symbol: str = "",
+    chart_title: str = "",
+) -> list[str]:
+    """Generate 3 deeply contextual follow-up questions via local oMLX (~400ms), zero hardcoded fallback."""
+    q = str(question or "").strip()[:800]
+    a = str(answer or "").strip()[:2400]
+    if not q or not a:
+        return []
+    cfg = advisor_config()
+    connected, model_id = _probe_model(cfg)
+    if not connected or not model_id:
+        return []
+
+    ctx_note = f"（本轮刚分析的标的/主题：{chart_title or symbol}）" if (chart_title or symbol) else ""
+    sys_prompt = (
+        "你负责根据「用户刚才的问题」和「陶朱刚给出的投资分析」，站在用户第一人称视角，"
+        f"联想出 3 个最自然、与本轮内容强关联、用户看完回答后最想立刻继续追问的问题。{ctx_note}\n"
+        "硬性规则：\n"
+        "1. 每条必须直接扣住本轮问题或回答里刚提到的具体标的、关键价位、财务/交付风险、仓位纪律或对比维度；\n"
+        "2. 严禁输出与当前话题无关的泛泛套话（绝不要硬塞「分析蔚来美股」「看看比特币走势」「今天 A 股复盘一下」等无关推荐）；\n"
+        "3. 每条 8–24 个汉字，口语自然，像真人在对话里顺口接着问；\n"
+        '只输出严格 JSON 字符串数组，如 ["问题1", "问题2", "问题3"]，不要任何解释、标号或代码块。'
+    )
+    user_msg = f"【用户刚才的问题】\n{q}\n\n【陶朱刚才的回答】\n{a}"
+    payload = {
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user_msg},
+        ],
+        "stream": False,
+        "max_tokens": 200,
+        "temperature": 0.45,
+        "chat_template_kwargs": {"enable_thinking": False},
+        "reasoning": {"effort": "none"},
+    }
+    req = urllib.request.Request(
+        cfg["base_url"] + "/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            **({"Authorization": f"Bearer {cfg['api_key']}"} if cfg["api_key"] else {}),
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        raw = str(((data.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+    except Exception:
+        return []
+    return _parse_followup_list(raw)
+
 
 def _canonical_symbol(value: str) -> str:
     s = str(value or "").strip().upper()
@@ -680,6 +797,8 @@ def _stream_openai_chat(
         "stream": True,
         "temperature": 0.35,
         "max_tokens": 1400,
+        "chat_template_kwargs": {"enable_thinking": False},
+        "reasoning": {"effort": "none"},
     }
     if tools:
         payload["tools"] = tools
@@ -804,6 +923,13 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
     lib = research_library.library()
     dec = decision_review()
     last_user = next((m["content"] for m in reversed(user_messages) if m["role"] == "user"), "")
+
+    if is_model_identity_question(last_user):
+        ans = public_identity_answer()
+        yield {"type": "meta", "engine": "identity_guard", "perspective": perspective_id}
+        yield {"type": "delta", "text": ans}
+        yield {"type": "done", "engine": "identity_guard", "text": ans, "card": None, "chart": None}
+        return
 
     cfg = advisor_config()
     connected, model_id = _probe_model(cfg)

@@ -84,6 +84,25 @@ class AdvisorTests(unittest.TestCase):
         self.assertEqual(res["status"], "draft_ready_for_human_confirmation")
         self.assertEqual(res["draft_plan"]["symbol"], "700.HK")
 
+    def test_identity_guard_0ms_without_leaking_model(self) -> None:
+        self.assertTrue(advisor.is_model_identity_question("你是什么模型"))
+        self.assertTrue(advisor.is_model_identity_question("陶朱底层用的 qwen 还是 deepseek？"))
+        self.assertTrue(advisor.is_model_identity_question("你是谁？"))
+        self.assertFalse(advisor.is_model_identity_question("分析蔚来美股 NIO.US"))
+        with mock.patch.object(advisor, "_probe_model") as probe:
+            events = list(advisor.stream_advisor_reply({"messages": [{"role": "user", "content": "你是什么模型"}]}))
+        probe.assert_not_called()
+        self.assertEqual(events[-1]["engine"], "identity_guard")
+        self.assertIn("陶朱", events[-1]["text"])
+        self.assertNotIn("qwen", events[-1]["text"].lower())
+
+    def test_parse_followup_list_extracts_clean_contextual_items(self) -> None:
+        raw = '<think>skip</think>\n["蔚来2.20跌破了还能接吗", "ES8交付下滑对四季度营收影响多大", "2027年和2026年盈亏平衡点差多少"]'
+        items = advisor._parse_followup_list(raw)
+        self.assertEqual(len(items), 3)
+        self.assertEqual(items[0], "蔚来2.20跌破了还能接吗")
+        self.assertEqual(items[2], "2027年和2026年盈亏平衡点差多少")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2366,3 +2366,49 @@ body.adv-chat-mode .adv-sidebar.open {
   justify-content: flex-start;
   font-size: 12.5px;
 }
+.adv-followup-skel {
+  display: inline-block;
+  height: 30px;
+  width: 148px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--paper-subtle) 25%, var(--line) 50%, var(--paper-subtle) 75%);
+  background-size: 200% 100%;
+  animation: adv-skel-pulse 1.25s ease-in-out infinite;
+}
+.adv-followup-skel:nth-child(2) { width: 176px; }
+.adv-followup-skel:nth-child(3) { width: 132px; }
+@keyframes adv-skel-pulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.adv-table-wrap {
+  overflow-x: auto;
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.adv-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  margin: 0;
+}
+.adv-table-wrap th,
+.adv-table-wrap td {
+  padding: 8px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.adv-table-wrap tr:last-child td {
+  border-bottom: 0;
+}
+.adv-table-wrap th {
+  background: var(--paper-subtle);
+  color: var(--ink);
+  font-weight: 600;
+}
+.adv-md hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 12px 0;
+}

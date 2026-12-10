@@ -92,9 +92,24 @@
     const out = [];
     let listType = null;
     const closeList = () => { if (listType) { out.push(`</${listType}>`); listType = null; } };
-    for (const line of lines) {
-      const t = line.trim();
+    for (let i = 0; i < lines.length; i++) {
+      const t = lines[i].trim();
       if (!t) { closeList(); continue; }
+      if (/^[-*_]{3,}$/.test(t)) { closeList(); out.push('<hr>'); continue; }
+      if (t.startsWith('|') && t.endsWith('|') && i + 1 < lines.length && /^\|[\s:-]+(?:\|[\s:-]+)+\|?$/.test(lines[i + 1].trim())) {
+        closeList();
+        const parseCells = (row) => row.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => inlineMd(c.trim()));
+        const headers = parseCells(t);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().startsWith('|')) {
+          rows.push(parseCells(lines[i].trim()));
+          i++;
+        }
+        i--;
+        out.push(`<div class="adv-table-wrap"><table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${headers.map((_, idx) => `<td>${r[idx] || ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+        continue;
+      }
       const h = t.match(/^#{1,4}\s+(.+)$/);
       if (h) { closeList(); out.push(`<h4>${inlineMd(h[1])}</h4>`); continue; }
       const bq = t.match(/^>\s*(.+)$/);
@@ -353,12 +368,17 @@
       // Avoid stacking a duplicate verdict card when a rich chart card is already shown
       const cardHtml = !msg.chart && msg.card ? renderVerdictCard(msg.card, idx) : '';
       const bodyHtml = renderAdvisorMarkdown(msg.content);
-      const pendingHint = msg.streaming && !bodyHtml && !chartHtml ? '<div class="sub">陶朱正在取数算账…</div>' : '';
+      const pendingHint = msg.streaming && !bodyHtml && !chartHtml ? `<div class="sub">${esc(msg.statusText || '陶朱正在取数算账…')}</div>` : '';
       const errHtml = msg.error ? `<div class="notice" style="display:block;margin:0">${esc(msg.error)}</div>` : '';
       const isLast = idx === chat.messages.length - 1;
-      const followups = isLast && !msg.streaming && (msg.card?.followups || []).length
-        ? `<div class="adv-followups">${msg.card.followups.map((q) => `<button type="button" class="adv-followup-btn" data-adv-followup="${esc(q)}">${esc(q)}</button>`).join('')}</div>`
-        : '';
+      const resolvedFollowups = Array.isArray(msg.followups) && msg.followups.length
+        ? msg.followups
+        : (msg.engine !== 'llm' && msg.engine !== 'identity_guard' && Array.isArray(msg.card?.followups) ? msg.card.followups : []);
+      const followups = isLast && !msg.streaming && msg.followupsLoading
+        ? '<div class="adv-followups" aria-label="生成衍生追问中"><span class="adv-followup-skel"></span><span class="adv-followup-skel"></span><span class="adv-followup-skel"></span></div>'
+        : (isLast && !msg.streaming && resolvedFollowups.length
+          ? `<div class="adv-followups">${resolvedFollowups.map((q) => `<button type="button" class="adv-followup-btn" data-adv-followup="${esc(q)}">${esc(q)}</button>`).join('')}</div>`
+          : '');
       return `<div class="adv-turn assistant"><div class="adv-assistant-wrap"><div class="adv-speaker-row"><span class="adv-person-seal" style="width:22px;height:22px;font-size:11px" aria-hidden="true">陶</span><b>陶朱</b></div>${chartHtml}${cardHtml}${bodyHtml ? `<div class="adv-md">${bodyHtml}</div>` : ''}${pendingHint}${errHtml}${followups}</div></div>`;
     }).join('');
 
@@ -423,7 +443,7 @@
     if (!chat.messages.length) chat.title = text.slice(0, 20) + (text.length > 20 ? '…' : '');
     chat.updatedAt = new Date().toISOString();
     chat.messages.push({ role: 'user', content: text });
-    const assistantMsg = { role: 'assistant', content: '', card: null, chart: null, streaming: true, error: '' };
+    const assistantMsg = { role: 'assistant', content: '', card: null, chart: null, engine: '', statusText: '', followups: [], followupsLoading: false, streaming: true, error: '' };
     chat.messages.push(assistantMsg);
     ADV.streaming = true;
     ADV.abortCtrl = new AbortController();
@@ -435,7 +455,7 @@
     try {
       const res = await fetch('/api/advisor/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' },
         body: JSON.stringify({ messages: apiMessages, perspective: ADV.perspective }),
         signal: ADV.abortCtrl.signal,
       });
@@ -465,6 +485,7 @@
         }
       } else {
         const data = await res.json();
+        if (data.engine) assistantMsg.engine = data.engine;
         if (data.chart) assistantMsg.chart = data.chart;
         if (data.card) assistantMsg.card = data.card;
         assistantMsg.content = data.text || data.content || '';
@@ -473,19 +494,55 @@
       if (e.name !== 'AbortError') assistantMsg.error = e.message || '连接中断';
     } finally {
       assistantMsg.streaming = false;
+      assistantMsg.statusText = '';
       ADV.streaming = false;
       ADV.abortCtrl = null;
       $('advSendBtn').textContent = '↑';
       saveChats();
       renderMessages();
+      const cleanAnswer = stripStreamingFence(assistantMsg.content);
+      if (!assistantMsg.error && cleanAnswer && assistantMsg.engine !== 'identity_guard' && location.protocol !== 'file:') {
+        fetchContextualFollowups(chat, assistantMsg, text, cleanAnswer);
+      }
+    }
+  }
+
+  async function fetchContextualFollowups(chat, msg, question, answer) {
+    msg.followupsLoading = true;
+    renderMessages();
+    try {
+      const res = await fetch('/api/advisor/followups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question,
+          answer: answer.slice(0, 2400),
+          symbol: msg.chart?.symbol || msg.card?.symbol || '',
+          chart_title: msg.chart?.title || '',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.followUps) && data.followUps.length) {
+          msg.followups = data.followUps.slice(0, 3);
+        }
+      }
+    } catch (e) {
+    } finally {
+      msg.followupsLoading = false;
+      saveChats();
+      if (activeChat()?.id === chat.id) renderMessages();
     }
   }
 
   function applyStreamEvent(ev, msg) {
-    if (ev.type === 'chart_card' && ev.chart) msg.chart = ev.chart;
+    if (ev.type === 'meta' && ev.engine) msg.engine = ev.engine;
+    else if (ev.type === 'status' && ev.text) msg.statusText = ev.text;
+    else if (ev.type === 'chart_card' && ev.chart) msg.chart = ev.chart;
     else if (ev.type === 'delta') msg.content += ev.text || '';
     else if (ev.type === 'card' && ev.card) msg.card = ev.card;
     else if (ev.type === 'done') {
+      if (ev.engine) msg.engine = ev.engine;
       if (ev.text != null) msg.content = ev.text;
       if (ev.card) msg.card = ev.card;
       if (ev.chart) msg.chart = ev.chart;

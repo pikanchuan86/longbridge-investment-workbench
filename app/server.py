@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
-from advisor import advisor_status, stream_advisor_reply  # noqa: E402
+from advisor import advisor_status, generate_followups, stream_advisor_reply  # noqa: E402
 from alerts import notification_status  # noqa: E402
 from backups import DailyBackups  # noqa: E402
 from charts_bridge import list_recent_cards, run_chart_card, safe_chart_image_path  # noqa: E402
@@ -221,6 +221,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/advisor/chat":
                 return self.send_sse(stream_advisor_reply(self.read_json(256_000)))
+            if path == "/api/advisor/followups":
+                body = self.read_json(64_000)
+                items = generate_followups(
+                    str(body.get("question") or ""),
+                    str(body.get("answer") or ""),
+                    symbol=str(body.get("symbol") or ""),
+                    chart_title=str(body.get("chart_title") or ""),
+                )
+                return self.send_json(HTTPStatus.OK, {"followUps": items})
             if path == "/api/backup":
                 state = DAILY_BACKUPS.run_if_due(force=True)
                 if state["status"] == "ok":
