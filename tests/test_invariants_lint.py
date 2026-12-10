@@ -42,6 +42,10 @@ class InvariantsLintTests(unittest.TestCase):
     def test_cli_whitelist_has_no_trading_or_funding_commands(self) -> None:
         overlap = longbridge_client.READ_ONLY_COMMANDS & FORBIDDEN_CLI_VERBS
         self.assertEqual(overlap, set(), f"Forbidden write commands in READ_ONLY_COMMANDS: {overlap}")
+        sys.path.insert(0, str(ROOT / "app" / "charts"))
+        import common as charts_common  # noqa: E402
+        chart_overlap = charts_common.READ_ONLY & FORBIDDEN_CLI_VERBS
+        self.assertEqual(chart_overlap, set(), f"Forbidden write commands in charts READ_ONLY: {chart_overlap}")
 
     def test_order_command_rejects_write_subcommands_without_spawning_subprocess(self) -> None:
         client = object.__new__(longbridge_client.LongbridgeClient)

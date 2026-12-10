@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>个股研判</title>
+<style>{% include "base.css" %}
+.stat { padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.stat .l { min-width: 0; }
+.stat .k { font-size: 13px; color: #646a73; }
+.stat .v { font-size: 26px; font-weight: 800; margin: 3px 0 2px; }
+.stat .s { font-size: 11.5px; color: #646a73; }
+.stat .tag { font-size: 21px; font-weight: 800; flex: none; text-align: right; }
+.fc { background: #f8f2e6; border: 1px solid #ead9b4; border-radius: 10px; padding: 10px 12px; text-align: center; }
+.fc .t { font-size: 15px; font-weight: 800; color: #9b6a12; }
+.fc .s { font-size: 11.5px; color: #6d6354; margin-top: 4px; line-height: 1.45; }
+.ly { padding: 10px 12px; border-left: 4px solid #9aa0a8; }
+.ly .k { font-size: 12px; color: #646a73; font-weight: 600; }
+.ly .a { font-size: 15px; font-weight: 800; margin-top: 4px; }
+.ly .b2 { font-size: 13px; font-weight: 700; color: #4e5561; margin-top: 2px; }
+.ly.up { border-color: #d43c33; } .ly.down { border-color: #1a9b5c; } .ly.mixed { border-color: #c27c0e; }
+.para { font-size: 13px; line-height: 1.75; color: #2b2f36; margin-top: 8px; }
+.hl { color: #b06f08; }
+.sc3 { padding: 11px 14px; border-top: 4px solid; }
+.sc3 .k { font-size: 12px; color: #646a73; }
+.sc3 .t { font-size: 14px; font-weight: 700; margin-top: 3px; }
+.sc3 .pp { font-size: 28px; font-weight: 800; margin-top: 3px; }
+.sc3 .df { font-size: 11px; color: #8f959e; }
+.sc3.up { border-color: #d43c33; } .sc3.base { border-color: #c9a227; } .sc3.down { border-color: #2f6fca; }
+.px { padding: 11px 14px; border-left: 4px solid; }
+.px .k { font-size: 12.5px; color: #646a73; font-weight: 700; }
+.px .row { font-size: 14px; font-weight: 700; margin-top: 5px; line-height: 1.4; }
+.px .row small { font-weight: 500; color: #8f959e; font-size: 11px; }
+.px.r { border-color: #d43c33; } .px.g { border-color: #1a9b5c; } .px.y { border-color: #c9a227; }
+.core { margin-top: 16px; padding: 14px 18px; background: #eef1f6; border: 1px solid #d6dce6; border-radius: 10px; }
+.core p { font-size: 13px; line-height: 1.8; color: #2b2f36; }
+.core p + p { margin-top: 6px; }
+.core .lab { font-weight: 800; }
+</style></head>
+<body><div class="page">
+<div class="wm" style="background-image:url('{{ wm }}')"></div>
+
+<div class="hdr">
+  <div class="logo">研</div>
+  <div class="t">
+    <h1>{{ d.name }} <em>{{ d.symbol.split('.')[0] }}</em> · {{ d.exchange_cn }}</h1>
+    <div class="sub">{% if crypto %}加密货币研判{% else %}个股研判{% endif %} · 概率语言 · 非投资建议</div>
+  </div>
+  <div class="right">
+    <div class="big">{{ d.date[5:] }}</div>
+    <div class="small">{{ d.date[:4] }} {{ d.weekday }} · {% if d.intraday %}{% if crypto %}UTC 日内{% else %}盘中{% endif %}{% else %}收盘{% endif %}</div>
+    <div class="small"><b>出图 {{ d.generated_hm }}</b></div>
+  </div>
+</div>
+
+<div class="grid2" style="margin-top:16px">
+  <div class="card stat"><div class="l"><div class="k">现价（{{ d.currency }}）{% if crypto and d.intraday %} · 较昨收{% endif %}</div><div class="v num">{{ fmt(p.last) }}</div>
+    <div class="s num">昨收 {{ fmt(p.prev_close) }} · 最高 {{ fmt(p.high) }} · 最低 {{ fmt(p.low) }}</div></div>
+    <div class="tag num {{ p.chg_pct|tone }}">{{ p.chg_pct|sign(2) }}%</div></div>
+  <div class="card stat"><div class="l"><div class="k">距年内高点</div><div class="v num">{{ p.ytd_drawdown|sign(1) }}%</div>
+    <div class="s num">{{ p.ytd_high_date[5:] }} 高点 {{ fmt(p.ytd_high) }}{% if p.streak_down >= 2 %} · {{ p.streak_down }} 日连跌 {{ p.streak_pct|num(1) }}%{% endif %}</div></div>
+    <div class="tag {{ 'down' if p.ytd_drawdown < -10 else 'flat' }}">{{ p.dd_tag }}</div></div>
+  {% if crypto %}
+  <div class="card stat"><div class="l"><div class="k">成交额（{% if d.intraday %}UTC 日内{% else %}当日{% endif %}）</div>
+    <div class="v num">{{ crypto_amt }}</div>
+    <div class="s">{% if d.intraday %}日内累计，未收完 · 已达近 20 日日均的 {{ crypto_amt_ratio|num(2) }} 倍{% else %}近 20 日日均的 {{ crypto_amt_ratio|num(2) }} 倍 · Binance 现货{% endif %}</div></div>
+    <div class="tag" style="color:#4e5561">{% if not d.intraday %}{% if crypto_amt_ratio and crypto_amt_ratio >= 1.5 %}放量{% elif crypto_amt_ratio and crypto_amt_ratio < 0.7 %}缩量{% endif %}{% endif %}</div></div>
+  {% else %}
+  <div class="card stat"><div class="l"><div class="k">估值（TTM 市盈率）</div>
+    <div class="v num">{% if val.pe is none %}未取到{% elif val.pe <= 0 %}亏损{% else %}{{ val.pe|num(1) }} 倍{% endif %}</div>
+    <div class="s">TTM 净利 {{ fu.np_ttm_text or '—' }} · 净利率 {{ fu.net_margin_ttm|num(1) }}%{% if val.pct_cheaper is not none %} · 比近 {{ val.hist_years|num(0) }} 年 {{ val.pct_cheaper|num(0) }}% 的时间都低{% endif %}</div></div>
+    <div class="tag" style="color:#4e5561">{{ val.tag }}</div></div>
+  {% endif %}
+  <div class="card stat"><div class="l"><div class="k">波动率</div><div class="v num">{{ v.ann20|num(0) }}%</div>
+    <div class="s">20 日年化 · 近 3 年 {{ v.pctile_3y|num(0) }} 分位 · 今日振幅 {{ v.amp|num(2) }}%</div></div>
+    <div class="tag {{ 'down' if v.tag in ('极端','偏高') else 'flat' }}">{{ v.tag }}</div></div>
+</div>
+
+<div class="grid3" style="margin-top:10px">
+  {% for c in cards %}<div class="fc"><div class="t">{{ c.t }}</div><div class="s">{{ c.s }}</div></div>{% endfor %}
+</div>
+
+<div class="sec"><b>四层动能判定</b><span>大方向 250 日 · 中期 60 日 · 当下 20 日 · 短线 5 日：方向 + 区间位置</span></div>
+<div class="grid4">
+  {% for l in d.layers %}
+  <div class="card ly {{ l.tone }}"><div class="k">{{ l.name }}</div><div class="a {{ l.tone }}">{{ l.dir_text }}</div><div class="b2">{{ l.pos_text }}</div></div>
+  {% endfor %}
+</div>
+<div class="para">{{ layer_auto }}{% if layer_text %} {{ layer_text }}{% endif %}</div>
+
+<div class="sec"><b>三剧本</b><span>未来 {{ d.params.horizon }} 个交易日，按收盘价先到哪一侧计</span></div>
+{% if scen %}
+<div class="grid3">
+  {% for s in scen %}
+  <div class="card sc3 {{ s.tone }}"><div class="k">{{ s.k }}</div><div class="t">{{ s.t }}</div>
+    <div class="pp num">{{ s.p }}%</div><div class="df">{{ s.df }}</div>{% if s.ci %}<div class="df ci">{{ s.ci }}</div>{% endif %}</div>
+  {% endfor %}
+</div>
+<div class="note">概率 = {{ "本币" if crypto else "本股" }}历史上「{{ hist.level.desc }}」的 {{ d.scenarios.n }} 个交易日（形态：{{ hist.level.key|join(' / ') }}）里，之后 {{ d.params.horizon }} 日按同样的涨跌幅距离先到哪一侧的频率。{% if d.scenarios.base_rate %}区间 = 按相邻样本分段（约 {{ d.scenarios.blocks }} 段）的块自助法 90% 区间；基准 = 全部 {{ d.scenarios.base_rate.n }} 个历史交易日（不限形态）按同样距离的频率，同形态概率与基准相差不大时说明形态本身没提供多少信息。{% endif %}{% if hist.low_sample %}<span class="warn">样本少于 30，参考性弱。</span>{% endif %}</div>
+{% else %}<div class="card sc3"><div class="t">未能计算（关键位或样本不足）</div></div>{% endif %}
+
+<div class="sec"><b>可执行价位</b><span>由今日高低、近 120 日前高前低、52 周高低、均线、整数关合并得出</span></div>
+<div class="grid3">
+  <div class="card px r"><div class="k">压力（由近到远）</div>
+    {% for x in up_chain %}<div class="row num">{{ x.p }} <small>{{ x.lab }} · {{ x.dist|sign(1) }}%</small></div>{% else %}<div class="row">上方无可用压力位</div>{% endfor %}</div>
+  <div class="card px g"><div class="k">支撑（由近到远）</div>
+    {% for x in dn_chain %}<div class="row num">{{ x.p }} <small>{{ x.lab }} · {{ x.dist|sign(1) }}%</small></div>{% else %}<div class="row">下方无可用支撑位</div>{% endfor %}</div>
+  <div class="card px y"><div class="k">止损参考</div>
+    {% for x in stop %}<div class="row num">{{ x.p }} <small>{{ x.lab }} · {{ x.dist|sign(1) }}%</small><br><small>{{ x.t }}</small></div>{% else %}<div class="row">下方无足够远的支撑</div>{% endfor %}</div>
+</div>
+
+<div class="core">
+  {% if core %}<p><span class="lab">核心：</span>{{ core }}</p>{% else %}<p style="color:#8f959e">（本次未附点评，以下为脚本统计。）</p>{% endif %}
+  <p>{{ backtest }}{% if hist.low_sample %}<span class="warn">（样本少于 30）</span>{% endif %}</p>
+</div>
+
+<div class="foot">
+  <div>数据源：{{ srcs }}<br>四层动能 / 关键位 / 同形态三剧本 · 陶朱确定性引擎</div>
+  <div class="r">行情时点 <b>{{ d.quote_time }}</b> ｜ 出图 <b>{{ d.generated_at[5:10] }} {{ d.generated_hm }}</b><br><span class="disc">仅为数据复盘，不构成投资建议</span></div>
+</div>
+{% if d.errors %}<div class="err">未取到：{% for e in d.errors %}{{ e.src }}{% if not loop.last %}；{% endif %}{% endfor %}</div>{% endif %}
+</div></body></html>

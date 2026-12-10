@@ -19,6 +19,7 @@ import urllib.request
 from typing import Any, Generator
 
 from core import DATA_DIR, decimal, load_config
+import charts_bridge
 import research_library
 from storage import decision_review
 
@@ -712,6 +713,78 @@ def _stream_openai_chat(
             yield delta
 
 
+def _chart_deterministic_summary(chart_res: dict[str, Any], perspective_id: str) -> tuple[dict[str, Any], str]:
+    persp = PERSPECTIVES.get(perspective_id) or PERSPECTIVES["pragmatic"]
+    cd = chart_res.get("card_data") or {}
+    kind = chart_res.get("kind")
+    if kind == "a_share":
+        br = cd.get("breadth") or {}
+        lim = cd.get("limits") or {}
+        to = cd.get("turnover") or {}
+        sc = cd.get("scenarios") or {}
+        card = {
+            "headline": f"{cd.get('date') or ''} A 股复盘：{cd.get('tag') or '市场复盘'}",
+            "risk_level": "medium",
+            "stance": "观察纪律",
+            "symbol": "",
+            "metrics": [
+                {"label": "涨跌家数", "value": f"{br.get('up', '—')} / {br.get('down', '—')}"},
+                {"label": "涨停 / 炸板", "value": f"{lim.get('zt', '—')} / {lim.get('zb', '—')}"},
+                {"label": "两市成交", "value": f"{to.get('amount_trillion', '—')} 万亿"},
+                {"label": "5日三剧本(强/震/弱)", "value": f"{sc.get('up', '—')}% / {sc.get('base', '—')}% / {sc.get('down', '—')}%" if sc else "—"},
+            ],
+            "watch_signals": [f"上证上方压力 {cd['levels_up'][0]['price']}" if cd.get("levels_up") else "跟踪两市量能变化", f"上证下方支撑 {cd['levels_down'][0]['price']}" if cd.get("levels_down") else "跟踪涨停炸板率"],
+            "falsification": ["历史同形态频率并非预测，市场受政策与资金面突变影响"],
+            "followups": ["分析英伟达 NVDA.US 并出图", "看看比特币 BTC 走势并出图", "帮我体检一下我当前组合最大的风险雷"],
+        }
+        body = (
+            f"按 **{persp['name']}** 汇总 **{cd.get('date') or ''} A 股盘后复盘**（确定性脚本取数，非投资建议）：\n\n"
+            f"- **整体概况**：{cd.get('headline') or cd.get('summary') or '详见上方复盘卡片与高清长图。'}\n"
+            f"- **市场宽度**：上涨 `{br.get('up', '—')}` 家、下跌 `{br.get('down', '—')}` 家，涨停 `{lim.get('zt', '—')}` 家、炸板 `{lim.get('zb', '—')}` 家。\n"
+            f"- 可直接点击上方卡片中的 **下载高清长图 PNG** 保存或转发。"
+        )
+        return card, body
+
+    p = cd.get("price") or {}
+    sc = cd.get("scenarios") or {}
+    vol = cd.get("vol") or {}
+    sym = cd.get("symbol") or ""
+    layers_txt = " / ".join(f"{l.get('name')}{l.get('dir')}" for l in (cd.get("layers") or []))
+    card = {
+        "headline": f"{cd.get('name') or sym}：{p.get('last', '—')}（{p.get('chg_pct', '—')}%），四层 {layers_txt[:36]}",
+        "risk_level": "high" if vol.get("tag") in ("极端", "偏高") or (p.get("ytd_drawdown") or 0) <= -30 else "medium",
+        "stance": "观察复核",
+        "symbol": sym if kind == "stock" else "",
+        "metrics": [
+            {"label": "最新价 / 涨跌", "value": f"{p.get('last', '—')} ({p.get('chg_pct', '—')}%)"},
+            {"label": "距年内高点", "value": f"{p.get('ytd_drawdown', '—')}% · {p.get('dd_tag') or ''}"},
+            {"label": "20日波动率", "value": f"{vol.get('ann20', '—')}% ({vol.get('tag') or '—'})"},
+            {"label": "10日三剧本(强/震/弱)", "value": f"{sc.get('up', '—')}% / {sc.get('base', '—')}% / {sc.get('down', '—')}%" if sc else "—"},
+        ],
+        "watch_signals": [
+            f"上方压力：{cd['levels_up'][0]['price']}（{cd['levels_up'][0]['label']}）" if cd.get("levels_up") else "关注关键均线得失",
+            f"下方支撑：{cd['levels_down'][0]['price']}（{cd['levels_down'][0]['label']}）" if cd.get("levels_down") else "关注成交量配合",
+        ],
+        "falsification": [
+            f"跌破止损参考位 {cd['stops'][0]['price']}" if cd.get("stops") else "结构转弱或基本面证伪",
+            "同形态为历史价格统计频率，不代表未来必然走势",
+        ],
+        "followups": [
+            f"把 {sym} 的风险点与基本面新闻再展开讲讲" if kind == "stock" else "看看以太坊 ETH 研判出图",
+            "给我一份今天 A 股复盘长图",
+            "帮我体检当前持仓组合最大的风险雷",
+        ],
+    }
+    body = (
+        f"按 **{persp['name']}** 为你生成 **{cd.get('name') or sym}（{sym}）** 确定性研判卡：\n\n"
+        f"- **四层动能**：{layers_txt or '—'}。\n"
+        f"- **历史同形态三剧本（未来 10 日）**："
+        + (f"样本 `n={sc.get('n')}`（{sc.get('level') or 'L1'}），先站上 `{sc.get('up_target')}` 占 **{sc.get('up')}%**、区间反复 **{sc.get('base')}%**、先跌破 `{sc.get('down_target')}` 占 **{sc.get('down')}%**。" if sc else "历史样本不足，未计算三剧本。")
+        + "\n- 上方已附完整交互数据卡与高清长图，可点击放大或一键下载保存。仅为数据复盘，不构成投资建议。"
+    )
+    return card, body
+
+
 def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], None, None]:
     raw_messages = payload.get("messages") if isinstance(payload.get("messages"), list) else []
     user_messages = [
@@ -734,22 +807,46 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
 
     cfg = advisor_config()
     connected, model_id = _probe_model(cfg)
+    offline_env = str(os.environ.get("WORKBENCH_ADVISOR_OFFLINE") or "").strip().lower() in ("1", "true", "yes")
+
+    # Jianlian-style pre-grounding: detect Stock / Crypto / A-share review chart intent
+    chart_res: dict[str, Any] | None = None
+    chart_intent = charts_bridge.detect_chart_intent(last_user)
+    if chart_intent and (not offline_env or payload.get("allow_charts_offline")):
+        try:
+            chart_res = charts_bridge.run_chart_card(chart_intent["kind"], chart_intent.get("symbol"), chart_intent.get("date"))
+        except Exception as exc:
+            yield {"type": "tool", "name": f"chart_{chart_intent['kind']}", "summary": f"研判取数提醒：{str(exc)[:80]}"}
 
     if not connected or not model_id:
-        card, body, tools_used = deterministic_advisor_reply(last_user, perspective_id, snapshot, lib, dec)
         yield {"type": "meta", "engine": "deterministic", "perspective": perspective_id}
-        for t in tools_used:
-            yield {"type": "tool", **t}
+        if chart_res:
+            yield {"type": "tool", "name": f"chart_{chart_res['kind']}", "summary": f"已生成 {chart_res['title']} 研判卡（{chart_res['seconds']['data']}s 取数 / {chart_res['seconds']['render']}s 出图）"}
+            yield {"type": "chart_card", "chart": chart_res}
+            card, body = _chart_deterministic_summary(chart_res, perspective_id)
+        else:
+            card, body, tools_used = deterministic_advisor_reply(last_user, perspective_id, snapshot, lib, dec)
+            for t in tools_used:
+                yield {"type": "tool", **t}
         for i in range(0, len(body), 36):
             yield {"type": "delta", "text": body[i : i + 36]}
         yield {"type": "card", "card": card}
-        yield {"type": "done", "engine": "deterministic", "text": body, "card": card}
+        yield {"type": "done", "engine": "deterministic", "text": body, "card": card, "chart": chart_res}
         return
 
     yield {"type": "meta", "engine": "llm", "perspective": perspective_id}
+    if chart_res:
+        yield {"type": "tool", "name": f"chart_{chart_res['kind']}", "summary": f"已生成 {chart_res['title']} 研判卡（{chart_res['seconds']['data']}s 取数 / {chart_res['seconds']['render']}s 出图）"}
+        yield {"type": "chart_card", "chart": chart_res}
     context_json = build_portfolio_context(snapshot, lib, dec)
-    messages: list[dict[str, Any]] = [{"role": "system", "content": build_system_prompt(perspective_id, context_json)}, *user_messages]
-    yield {"type": "tool", "name": "get_portfolio_snapshot", "summary": f"已载入 {len(((snapshot.get('normalized') or {}).get('account') or {}).get('positions') or [])} 项实时持仓与风控事实"}
+    extra_chart = (
+        f"\n\n# 本轮确定性研判出图数据（必须严格基于此摘要点评，绝不编造数字，末尾注明非投资建议）\n"
+        f"{json.dumps(chart_res['brief'], ensure_ascii=False)}"
+        if chart_res else ""
+    )
+    messages: list[dict[str, Any]] = [{"role": "system", "content": build_system_prompt(perspective_id, context_json) + extra_chart}, *user_messages]
+    if not chart_res:
+        yield {"type": "tool", "name": "get_portfolio_snapshot", "summary": f"已载入 {len(((snapshot.get('normalized') or {}).get('account') or {}).get('positions') or [])} 项实时持仓与风控事实"}
 
     captured_drafts: dict[str, Any] = {}
     full_text = ""
@@ -847,7 +944,7 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
         card, clean_body = extract_advisor_card(full_text)
         if not card and len(clean_body) >= 60:
             # Jianlian futurecard-style fallback: synthesize grounded card from deterministic facts + LLM headline
-            fb_card, _, _ = deterministic_advisor_reply(last_user, perspective_id, snapshot, lib, dec)
+            fb_card, _ = _chart_deterministic_summary(chart_res, perspective_id) if chart_res else deterministic_advisor_reply(last_user, perspective_id, snapshot, lib, dec)[:2]
             first_line = next(
                 (re.sub(r"^[#>*\-\d.、\s]+", "", ln).replace("**", "").strip() for ln in clean_body.splitlines() if ln.strip() and not ln.strip().startswith("|")),
                 "",
@@ -870,7 +967,7 @@ def stream_advisor_reply(payload: dict[str, Any]) -> Generator[dict[str, Any], N
             card.update(captured_drafts)
         if card:
             yield {"type": "card", "card": card}
-        yield {"type": "done", "engine": "llm", "text": clean_body, "card": card}
+        yield {"type": "done", "engine": "llm", "text": clean_body, "card": card, "chart": chart_res}
     except Exception:
         if streamed_any:
             yield {"type": "error", "error": "本地推理连接中断，已保留已输出内容。"}

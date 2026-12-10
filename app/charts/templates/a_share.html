@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>A股盘后复盘</title>
+<style>{% include "base.css" %}</style></head>
+<body><div class="page">
+<div class="wm" style="background-image:url('{{ wm }}')"></div>
+
+<div class="hdr">
+  <div class="logo">复</div>
+  <div class="t">
+    <h1>A股盘后复盘 <em>&amp; 走势判断</em></h1>
+    <div class="sub">{{ date_cn }}（{{ d.weekday }}）{% if d.intraday %}盘中{% else %}收盘{% endif %} · {{ tag }}</div>
+  </div>
+  <div class="right">
+    <div class="big">出图 {{ d.generated_hm }}</div>
+    <div class="small">行情时点 {{ d.quote_time }}</div>
+  </div>
+</div>
+
+<div class="card lead">
+  <h2>{{ headline }}</h2>
+  {% if summary %}<p>{{ summary }}</p>{% endif %}
+</div>
+
+<div class="sec"><b>四大指数收盘</b><span>单位：点</span></div>
+<div class="card"><table class="t">
+  <tr><th>指数</th><th>收盘</th><th>涨跌</th><th>今日高 / 低</th><th>收盘形态</th></tr>
+  {% for x in d.indices %}
+  <tr><td class="n">{{ x.name }}</td><td class="num b">{{ x.close|num(2) }}</td>
+    <td class="num b {{ x.chg_pct|tone }}">{{ x.chg_pct|sign(2) }}%</td>
+    <td class="num" style="color:#646a73">{{ fmt(x.high, x.close) }} / {{ fmt(x.low, x.close) }}</td>
+    <td class="b">{{ x.shape }}<span class="num" style="color:#8f959e;font-weight:400;font-size:11.5px"> {{ x.range_pos|num(0) }}%</span></td></tr>
+  {% endfor %}
+</table></div>
+
+<div class="sec"><b>今天到底发生了什么</b></div>
+{% for it in items %}
+<div class="card item"><div class="h"><i>{{ loop.index }}</i>{{ it.title }}</div><p>{{ it.body }}</p></div>
+{% endfor %}
+
+<div class="sec"><b>当前位置与动能</b><span>全历史日 K 按同一规则逐层判定：大方向 250 日 · 中期 60 日 · 当下 20 日</span></div>
+<div class="card"><table class="t">
+  <tr><th>指数</th>{% for l in d.indices[0].layers %}<th>{{ l.name }}</th>{% endfor %}</tr>
+  {% for x in d.indices %}
+  <tr><td class="n">{{ x.name }}</td>
+    {% for l in x.layers %}<td><span class="b {{ l.tone }}">{{ l.dir_short }}</span><span style="color:#8f959e"> · {{ l.pos_text[2:] }}</span></td>{% endfor %}</tr>
+  {% endfor %}
+</table></div>
+
+<div class="sec"><b>上下的位置</b><span>上证 · 绿线为上方压力，红线为下方支撑，黄色为最近的支撑</span></div>
+{% for lv in levels %}
+  {% if lv.side == 'key' %}
+  <div class="card lv cur"><div class="p num">{{ sh.close|num(2) }}</div><div class="s">当前收盘</div></div>
+  {% endif %}
+  <div class="card lv {{ 'upside' if lv.side == 'up' else ('key' if lv.side == 'key' else 'downside') }}">
+    <div class="p num">{{ fmt(lv.price, sh.close) }} 一带<small>{{ lv.dist|sign(1) }}%</small></div>
+    <div class="s">{% if lv.note %}{{ lv.note }} <em>（{{ lv.src }}）</em>{% else %}{{ lv.src }}{% endif %}</div>
+  </div>
+{% endfor %}
+
+<div class="sec"><b>未来怎么走 · 三种可能</b><span>未来 {{ d.params.horizon }} 个交易日，按收盘价先到哪一侧计</span></div>
+{% if scen %}
+<div class="grid3">
+  {% for s in scen %}
+  <div class="card sc {{ s.tone }}"><div class="tt">{{ s.title }}</div><div class="pp num">{{ s.p }}%</div>
+    <div class="df">{{ s.def }}</div>{% if s.note %}<p>{{ s.note }}</p>{% endif %}</div>
+  {% endfor %}
+</div>
+<div class="note">概率 = 上证历史上「{{ hist.level.desc }}」的 {{ d.main.scenarios.n }} 个交易日（{{ hist.since[:4] }} 年起；形态：{{ hist.level.key|join(' / ') }}）里，之后 {{ d.params.horizon }} 日按同样的涨跌幅距离先到哪一侧的频率。{% if hist.low_sample %}<span class="warn">样本少于 30，参考性弱。</span>{% endif %}</div>
+{% else %}
+<div class="card sc"><div class="tt">未能计算（关键位或样本不足）</div></div>
+{% endif %}
+
+<div class="concl">
+  <h3>结论与动作</h3>
+  {% if conclusion %}<p>{{ conclusion }}</p>{% else %}<p style="color:#8f959e">（本次未附点评，以下为脚本统计。）</p>{% endif %}
+  <p class="stat">{{ conclusion_auto }}{% if hist.low_sample %}<span class="warn">（样本少于 30）</span>{% endif %}</p>
+</div>
+
+<div class="foot">
+  <div>数据源：{{ sources }}<br>同形态样本：上证 {{ hist.since }} 起全历史日 K · 陶朱确定性引擎</div>
+  <div class="r">行情时点 <b>{{ d.quote_time }}</b> ｜ 出图 <b>{{ d.date[5:] if false else d.generated_at[5:10] }} {{ d.generated_hm }}</b><br><span class="disc">仅为数据复盘，不构成投资建议</span></div>
+</div>
+{% if d.errors %}<div class="err">未取到：{% for e in d.errors %}{{ e.src }}{% if not loop.last %}；{% endif %}{% endfor %}</div>{% endif %}
+</div></body></html>

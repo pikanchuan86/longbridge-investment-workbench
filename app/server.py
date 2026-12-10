@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "app"))
 from advisor import advisor_status, stream_advisor_reply  # noqa: E402
 from alerts import notification_status  # noqa: E402
 from backups import DailyBackups  # noqa: E402
+from charts_bridge import list_recent_cards, run_chart_card, safe_chart_image_path  # noqa: E402
 from core import DATA_DIR, decimal, load_config, read_json_safe  # noqa: E402
 from freshness import health_summary  # noqa: E402
 from futu_client import opend_health, recover_opend  # noqa: E402
@@ -74,7 +75,7 @@ class Handler(BaseHTTPRequestHandler):
             ("Content-Type", content_type), ("Content-Length", str(length)), ("Cache-Control", "no-store"),
             ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"),
             ("Cross-Origin-Resource-Policy", "same-origin"), ("Referrer-Policy", "no-referrer"),
-            ("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
+            ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
         ):
             self.send_header(key, value)
 
@@ -181,6 +182,11 @@ class Handler(BaseHTTPRequestHandler):
                 payload["snapshot_version"] = self.snapshot_version(os.fstat(handle.fileno()))
             payload.update(alerts=notification_status(load_config()), backup=DAILY_BACKUPS.status())
             return self.send_json(HTTPStatus.OK, payload)
+        if path == "/api/charts/image":
+            target = safe_chart_image_path(q("name"))
+            if not target:
+                return self.send_json(HTTPStatus.NOT_FOUND, {"error": "研判图片不存在"})
+            return self.send_bytes(HTTPStatus.OK, target.read_bytes(), "image/png")
         if path == "/api/research-report":
             name = q("name")
             reports = research_library.REPORTS.resolve()
@@ -191,6 +197,7 @@ class Handler(BaseHTTPRequestHandler):
 
         json_routes = {
             "/api/advisor/status": advisor_status,
+            "/api/charts/recent": lambda: {"items": list_recent_cards()},
             "/api/backup-status": DAILY_BACKUPS.status,
             "/api/decisions": self.current_decision_review,
             "/api/health": self._health_payload,
@@ -223,6 +230,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/decisions/"):
                 return self.send_json(HTTPStatus.OK, update_decision(int(path.rsplit("/", 1)[-1]), self.read_json()))
             post_routes = {
+                "/api/charts/run": (HTTPStatus.OK, lambda: (lambda b: run_chart_card(str(b.get("kind", "")), b.get("symbol"), b.get("date")))(self.read_json())),
                 "/api/research-card": (HTTPStatus.OK, lambda: save_card(self.read_json())),
                 "/api/cash-flows/inspect": (HTTPStatus.OK, lambda: inspect_cash_flow_csv(str(self.read_json(2_000_000).get("csv", "")))),
                 "/api/cash-flows": (HTTPStatus.OK, lambda: (lambda b: import_cash_flows(b.get("payload", b), dry_run=bool(b.get("dry_run", True))))(self.read_json(2_000_000))),

@@ -178,6 +178,13 @@
             </div>
             <div class="adv-composer-dock">
               <div class="adv-composer-inner">
+                <div class="adv-quick-bar" id="advQuickBar">
+                  <button type="button" class="adv-quick-chip" data-quick-prompt="给我一份今天 A 股复盘长图">A 股复盘出图</button>
+                  <button type="button" class="adv-quick-chip" data-quick-prompt="分析英伟达 NVDA.US 并出图">研判英伟达</button>
+                  <button type="button" class="adv-quick-chip" data-quick-prompt="看看比特币 BTC 走势并出图">研判比特币</button>
+                  <button type="button" class="adv-quick-chip" data-quick-prompt="帮我体检一下当前组合最大的 3 个风险雷">组合体检</button>
+                  <button type="button" class="adv-quick-chip" data-quick-prompt="如果美股大跌 25%，我的净资产和主要持仓会怎样？">压力测试 -25%</button>
+                </div>
                 <div class="adv-composer-box">
                   <textarea id="advInput" rows="1" placeholder="问陶朱：体检组合风险、测算大跌 25% 回撤、复核持仓理由或起草决策计划…"></textarea>
                   <button type="button" class="adv-send-btn" id="advSendBtn">发送</button>
@@ -212,7 +219,28 @@
         if (ADV.streaming) { ADV.abortCtrl?.abort(); return; }
         handleSubmit();
       };
+      $('advQuickBar')?.querySelectorAll('[data-quick-prompt]').forEach((btn) => {
+        btn.onclick = () => sendMessage(btn.dataset.quickPrompt);
+      });
     }
+    if (!$('advLightbox')) {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<div class="adv-lightbox" id="advLightbox" role="dialog" aria-modal="true" aria-label="高清研判长图"><img id="advLightboxImg" alt="研判长图"><div class="toolbar"><a id="advLightboxDownload" download class="pill" style="padding:8px 14px;background:var(--focus);color:#fff;border-color:var(--focus)">下载高清长图 PNG</a><button type="button" class="ghost" id="advLightboxClose">关闭 Esc</button></div></div>`
+      );
+      const closeLb = () => $('advLightbox')?.classList.remove('open');
+      $('advLightboxClose').onclick = closeLb;
+      $('advLightbox').onclick = (e) => { if (e.target === $('advLightbox')) closeLb(); };
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+    }
+  }
+
+  function openLightbox(url, filename) {
+    if (!url || !$('advLightbox')) return;
+    $('advLightboxImg').src = url;
+    $('advLightboxDownload').href = url;
+    $('advLightboxDownload').setAttribute('download', filename || 'taozhu-card.png');
+    $('advLightbox').classList.add('open');
   }
 
   function closeMobileSidebar() {
@@ -302,13 +330,34 @@
     const topSym = top?.symbol || 'AAPL.US';
     const highCount = (D?.risk?.warnings || []).filter((w) => w.level === 'high').length;
     return [
+      { title: 'A 股今日复盘出图', desc: '全市场宽度、涨停炸板梯队、上证四层动能与 5 日三剧本高清长图', prompt: '给我一份今天 A 股复盘长图' },
+      { title: '个股研判出图：NVDA.US', desc: '美港A股通用：四层均线、历史同形态 90% 置信区间、三剧本与关键位', prompt: '分析英伟达 NVDA.US 并出图' },
+      { title: '加密货币研判出图：BTC', desc: 'BTC/ETH/SOL 四层动能、历史同形态三剧本、波动率分位与止损参考', prompt: '看看比特币 BTC 走势并出图' },
       { title: '组合深度体检 · 找最大的雷', desc: highCount ? `当前有 ${highCount} 项高优风控提醒，拆解优先级与应对` : '汇总集中度、风险簇、现金缓冲与市场环境', prompt: '帮我体检一下当前组合最大的 3 个风险雷，给出优先排查顺序。' },
       { title: '压力演练：若美股暴跌 25%', desc: '按日期对齐 Beta 与空头 Put 测算净资产回撤与安全垫', prompt: '如果美股大跌 25%，我的净资产、隐含杠杆和主要持仓分别会怎样？' },
-      { title: `单标的深度复核：${topSym}`, desc: '结合仓位权重、风险指标、理由卡与证伪条件给诚实判断', prompt: `帮我深度复核 ${topSym} 的当前仓位、风险与理由卡，并起草一份观察复核计划。` },
-      { title: '芒格逆向清单排查', desc: '反向追问：哪一笔仓位最可能让我犯下永久性亏损的错误？', prompt: '按芒格逆向思维清单，帮我挑出当前组合里最容易犯错的一笔持仓，并给出证伪条件。', perspective: 'munger' },
-      { title: '塔勒布尾部风险检查', desc: '聚焦杠杆、空头期权负凸性与极端回撤下的存活底线', prompt: '按塔勒布尾部风险视角，检查我当前组合在黑天鹅下跌 35% 时的存活底线。', perspective: 'taleb' },
-      { title: '开盘前 30 秒决策简报', desc: '梳理今天最该看的三件事、临期期权与待复核理由卡', prompt: '给我一份今天的开盘前 30 秒投资决策简报，只说最关键的三件事。' },
+      { title: `持仓单标的复核：${topSym}`, desc: '结合仓位权重、风险指标、理由卡与证伪条件给诚实判断', prompt: `帮我深度复核 ${topSym} 的当前仓位、风险与理由卡，并起草一份观察复核计划。` },
     ];
+  }
+
+  function renderChartCard(chart) {
+    if (!chart || !chart.card_data) return '';
+    const cd = chart.card_data;
+    const pngBlock = chart.image_url
+      ? `<img class="adv-png-thumb" src="${esc(chart.image_url)}" alt="${esc(chart.title || '研判长图')}" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(chart.image_name || 'taozhu-card.png')}"><div class="adv-png-preview"><span class="sub" style="margin:0">高清长图已生成（${esc(chart.seconds?.data ?? '—')}s 取数 · ${esc(chart.seconds?.render ?? '—')}s 出图）</span><div class="toolbar" style="margin:0"><button type="button" class="ghost table-action" style="margin:0" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(chart.image_name || 'taozhu-card.png')}">全屏查看长图</button><a class="pill" style="padding:5px 11px;background:var(--focus);color:#fff;border-color:var(--focus)" href="${esc(chart.image_url)}" download="${esc(chart.image_name || 'taozhu-card.png')}">下载高清 PNG</a></div></div>`
+      : '';
+
+    if (cd.kind === 'a_share') {
+      const br = cd.breadth || {}, lim = cd.limits || {}, to = cd.turnover || {}, sc = cd.scenarios;
+      const idxHtml = (cd.indices || []).map((x) => `<div class="pro-mini-tile"><span>${esc(x.name)}</span><strong>${n(x.close, 2)} <small class="${Number(x.chg_pct) >= 0 ? 'bad' : 'good'}">${sign(x.chg_pct)}%</small></strong><span class="sub" style="margin:2px 0 0">${esc((x.layers || []).join('/'))}</span></div>`).join('');
+      const scenHtml = sc ? `<div class="adv-scen-grid"><div class="adv-scen-tile up"><span class="sub" style="margin:0">强势 · 站上 ${n(sc.up_target, 2)}</span><div class="adv-scen-prob bad">${n(sc.up, 0)}%</div></div><div class="adv-scen-tile base"><span class="sub" style="margin:0">区间反复</span><div class="adv-scen-prob">${n(sc.base, 0)}%</div></div><div class="adv-scen-tile down"><span class="sub" style="margin:0">弱势 · 跌破 ${n(sc.down_target, 2)}</span><div class="adv-scen-prob good">${n(sc.down, 0)}%</div></div></div>` : '';
+      return `<article class="adv-chart-card"><div class="adv-chart-head"><div class="adv-chart-title-wrap"><span class="adv-seal">复</span><div><h3 class="adv-chart-title">${esc(cd.date || '')} A 股盘后复盘</h3><div class="sub" style="margin:2px 0 0">${esc(cd.tag || '')} · 概率语言 · 非投资建议</div></div></div><div class="pro-sim-kpis" style="margin:0;grid-template-columns:repeat(3,auto)"><div class="pro-mini-tile"><span>涨 / 跌家数</span><strong>${br.up ?? '—'} / ${br.down ?? '—'}</strong></div><div class="pro-mini-tile"><span>涨停 / 炸板</span><strong>${lim.zt ?? '—'} / ${lim.zb ?? '—'}</strong></div><div class="pro-mini-tile"><span>两市成交</span><strong>${to.amount_trillion ?? '—'} 万亿</strong></div></div></div><div class="adv-card-metrics">${idxHtml}</div>${scenHtml}${pngBlock}</article>`;
+    }
+
+    const p = cd.price || {}, vol = cd.vol || {}, sc = cd.scenarios;
+    const layersHtml = (cd.layers || []).map((l) => `<div class="adv-layer-tile ${esc(l.tone || '')}"><span>${esc(l.name)}</span><strong>${esc(l.dir)}</strong><small>${esc(l.pos || '')}</small></div>`).join('');
+    const scenHtml = sc ? `<div class="adv-scen-grid"><div class="adv-scen-tile up"><span class="sub" style="margin:0">强势 · 收盘站上 ${n(sc.up_target, 2)}</span><div class="adv-scen-prob bad">${n(sc.up, 0)}%</div><span class="sub" style="margin:0">${sc.up_ci ? `90% 区间 ${sc.up_ci[0]}–${sc.up_ci[1]}% · ` : ''}基准 ${sc.base_rate?.up ?? '—'}%</span></div><div class="adv-scen-tile base"><span class="sub" style="margin:0">基准 · ${n(sc.down_target, 2)} ~ ${n(sc.up_target, 2)}</span><div class="adv-scen-prob">${n(sc.base, 0)}%</div><span class="sub" style="margin:0">样本 n=${sc.n ?? '—'}（${esc(sc.level || 'L1')}${sc.regimes ? ` · ${sc.regimes} 段` : ''}）</span></div><div class="adv-scen-tile down"><span class="sub" style="margin:0">弱势 · 收盘跌破 ${n(sc.down_target, 2)}</span><div class="adv-scen-prob good">${n(sc.down, 0)}%</div><span class="sub" style="margin:0">${sc.down_ci ? `90% 区间 ${sc.down_ci[0]}–${sc.down_ci[1]}% · ` : ''}基准 ${sc.base_rate?.down ?? '—'}%</span></div></div>` : '';
+    const lvBox = (title, rows) => `<div class="adv-level-box"><b>${title}</b>${(rows || []).map((r) => `<div class="adv-level-row"><span>${n(r.price, 2)} <small style="color:var(--muted)">${esc(r.label || '')}</small></span><span>${sign(r.dist_pct)}%</span></div>`).join('') || '<span class="sub">—</span>'}</div>`;
+    return `<article class="adv-chart-card"><div class="adv-chart-head"><div class="adv-chart-title-wrap"><span class="adv-seal">研</span><div><h3 class="adv-chart-title">${esc(cd.name || cd.symbol)} <span style="font-family:var(--font-mono);font-size:15px;color:var(--muted)">${esc(cd.symbol || '')}</span></h3><div class="sub" style="margin:2px 0 0">${esc(cd.exchange || '')} · ${esc(cd.quote_time || cd.date || '')} · 概率语言 · 非投资建议</div></div></div><div class="adv-chart-price"><strong>${n(p.last, 2)}</strong> <span class="${Number(p.chg_pct) >= 0 ? 'bad' : 'good'}" style="font-weight:700">${sign(p.chg_pct)}%</span><div class="sub" style="margin:2px 0 0">距年内高点 ${pct(p.ytd_drawdown)} · 波动率 ${pct(vol.ann20)} (${esc(vol.tag || '—')})</div></div></div><div class="adv-layers-grid">${layersHtml}</div>${scenHtml}<div class="adv-levels-grid">${lvBox('压力位（由近到远）', cd.levels_up)}${lvBox('支撑位（由近到远）', cd.levels_down)}${lvBox('止损参考', cd.stops)}</div>${pngBlock}</article>`;
   }
 
   function renderVerdictCard(card, turnIdx) {
@@ -358,14 +407,15 @@
         ? `<div class="adv-tools-trail">${msg.tools.map((t) => `<span class="adv-tool-pill">✓ ${esc(t.summary || t.name)}</span>`).join('')}</div>`
         : '';
       const cardHtml = msg.card ? renderVerdictCard(msg.card, idx) : '';
+      const chartHtml = msg.chart ? renderChartCard(msg.chart) : '';
       const bodyHtml = renderAdvisorMarkdown(msg.content);
-      const pendingHint = msg.streaming && !bodyHtml ? '<div class="sub">正在结合确定性组合事实推演与整理结论卡…</div>' : '';
+      const pendingHint = msg.streaming && !bodyHtml && !chartHtml ? '<div class="sub">正在结合确定性引擎取数推演并整理研判卡…</div>' : '';
       const errHtml = msg.error ? `<div class="notice" style="display:block;margin:0">${esc(msg.error)}</div>` : '';
       const isLast = idx === chat.messages.length - 1;
       const followups = isLast && !msg.streaming && (msg.card?.followups || []).length
         ? `<div class="adv-followups">${msg.card.followups.map((q) => `<button type="button" class="adv-followup-btn" data-adv-followup="${esc(q)}">${esc(q)} →</button>`).join('')}</div>`
         : '';
-      return `<div class="adv-turn assistant"><div class="adv-assistant-wrap">${toolsHtml}${cardHtml}${bodyHtml ? `<div class="adv-md">${bodyHtml}</div>` : ''}${pendingHint}${errHtml}${followups}</div></div>`;
+      return `<div class="adv-turn assistant"><div class="adv-assistant-wrap">${toolsHtml}${chartHtml}${cardHtml}${bodyHtml ? `<div class="adv-md">${bodyHtml}</div>` : ''}${pendingHint}${errHtml}${followups}</div></div>`;
     }).join('');
 
     bindMessageActions(box, chat);
@@ -374,6 +424,9 @@
   }
 
   function bindMessageActions(box, chat) {
+    box.querySelectorAll('[data-zoom-img]').forEach((el) => {
+      el.onclick = () => openLightbox(el.dataset.zoomImg, el.dataset.zoomName);
+    });
     box.querySelectorAll('[data-adv-sym]').forEach((btn) => {
       btn.onclick = () => {
         const sym = btn.dataset.advSym;
@@ -449,7 +502,7 @@
     if (!chat.messages.length) chat.title = text.slice(0, 22) + (text.length > 22 ? '…' : '');
     chat.updatedAt = new Date().toISOString();
     chat.messages.push({ role: 'user', content: text });
-    const assistantMsg = { role: 'assistant', content: '', card: null, tools: [], streaming: true, error: '' };
+    const assistantMsg = { role: 'assistant', content: '', card: null, chart: null, tools: [], streaming: true, error: '' };
     chat.messages.push(assistantMsg);
     ADV.streaming = true;
     ADV.abortCtrl = new AbortController();
@@ -492,6 +545,7 @@
       } else {
         const data = await res.json();
         if (data.tools) assistantMsg.tools = data.tools;
+        if (data.chart) assistantMsg.chart = data.chart;
         if (data.card) assistantMsg.card = data.card;
         assistantMsg.content = data.text || data.content || '';
       }
@@ -509,11 +563,13 @@
 
   function applyStreamEvent(ev, msg) {
     if (ev.type === 'tool') msg.tools.push({ name: ev.name, summary: ev.summary });
+    else if (ev.type === 'chart_card' && ev.chart) msg.chart = ev.chart;
     else if (ev.type === 'delta') msg.content += ev.text || '';
     else if (ev.type === 'card' && ev.card) msg.card = ev.card;
     else if (ev.type === 'done') {
       if (ev.text != null) msg.content = ev.text;
       if (ev.card) msg.card = ev.card;
+      if (ev.chart) msg.chart = ev.chart;
     } else if (ev.type === 'error') msg.error = ev.error || '发生错误';
   }
 
