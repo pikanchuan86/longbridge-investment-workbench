@@ -285,10 +285,13 @@
 
   function renderChartCard(chart) {
     if (!chart || !chart.card_data) return '';
+    // When the real 1720px retina PNG card is rendered, display it cleanly as the visual hero (no duplicate HTML boxes!)
+    if (chart.image_url) {
+      const fn = chart.image_name || 'taozhu-card.png';
+      return `<article class="adv-chart-card" style="padding:10px;border-top-width:1px;border-top-color:var(--line-strong)"><img class="adv-png-thumb" style="max-height:none" src="${esc(chart.image_url)}" alt="${esc(chart.title || '研判长图')}" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(fn)}"><div class="adv-png-preview" style="margin-top:8px"><span class="sub" style="margin:0">${esc(chart.title || '研判长图')} · ${esc(chart.seconds?.data ?? '—')}s 取数 / ${esc(chart.seconds?.render ?? '—')}s 出图</span><div class="toolbar" style="margin:0"><button type="button" class="ghost table-action" style="margin:0" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(fn)}">全屏放大</button><a class="pill" style="padding:5px 11px;background:var(--focus);color:#fff;border-color:var(--focus)" href="${esc(chart.image_url)}" download="${esc(fn)}">保存高清 PNG</a></div></div></article>`;
+    }
     const cd = chart.card_data;
-    const pngBlock = chart.image_url
-      ? `<img class="adv-png-thumb" src="${esc(chart.image_url)}" alt="${esc(chart.title || '研判长图')}" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(chart.image_name || 'taozhu-card.png')}"><div class="adv-png-preview"><span class="sub" style="margin:0">高清长图（${esc(chart.seconds?.data ?? '—')}s 取数 · ${esc(chart.seconds?.render ?? '—')}s 出图）</span><div class="toolbar" style="margin:0"><button type="button" class="ghost table-action" style="margin:0" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(chart.image_name || 'taozhu-card.png')}">全屏查看</button><a class="pill" style="padding:5px 11px;background:var(--focus);color:#fff;border-color:var(--focus)" href="${esc(chart.image_url)}" download="${esc(chart.image_name || 'taozhu-card.png')}">保存长图</a></div></div>`
-      : '';
+    const pngBlock = '';
 
     if (cd.kind === 'a_share') {
       const br = cd.breadth || {}, lim = cd.limits || {}, to = cd.turnover || {}, sc = cd.scenarios;
