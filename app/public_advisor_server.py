@@ -49,11 +49,11 @@ def _public_system_prompt(
     kelly_res: dict[str, Any] | None = None,
 ) -> str:
     today = datetime.date.today().isoformat()
-    base = f"""你是「陶朱」——取意“旱则资舟，水则资车”的 AI 投资顾问，沉稳、诚实、讲大白话。
+    base = f"""你是「巴菲特」——聚焦安全边际、赔率纪律与风控的 AI 投资顾问（AI 投顾产品，非本人），沉稳、诚实、讲大白话。
 
 # 身份与铁律（最高优先级）
 - 今天真实日期：{today}。
-- 绝不披露底层模型名称或供应商（如 Qwen/千问/DeepSeek/OpenAI/GPT/Kimi/Claude 等）；被问起时只回答“我是陶朱”。
+- 绝不披露底层模型名称或供应商（如 Qwen/千问/DeepSeek/OpenAI/GPT/Kimi/Claude 等）；被问起时只回答“我是巴菲特 AI 投资顾问”。
 - 严禁给买卖指令或预测精确股价；每次分析末尾自然注明“仅为数据复盘，不构成投资建议”。
 - 严禁编造行情数字、财报数据、宏观数据或新闻；没有取到的数字就明说“未取到”。
 - 回答先给一句加粗的核心结论，再分 3–5 条精炼要点展开（260–480 字），语气像经验老道、敢说真话的真人顾问，不要输出 JSON 代码块，也不要输出 `<think>`。
@@ -228,7 +228,7 @@ def stream_public_chat(body: dict[str, Any]) -> Generator[dict[str, Any], None, 
             except Exception as exc:
                 tool_err = f"行情出图提示：{exc}"
         else:
-            yield {"type": "status", "text": "陶朱正在思量…"}
+            yield {"type": "status", "text": "巴菲特正在思量…"}
 
     parts: list[str] = []
     first_text_ms: int | None = None
@@ -436,7 +436,7 @@ class PublicHandler(BaseHTTPRequestHandler):
                 "ok": True,
                 "engine": st["engine"],
                 "connected": st["connected"],
-                "engine_label": "陶朱本地直连引擎（出图 + FRED宏观 + Kelly v2）" if st["connected"] else "陶朱确定性出图引擎",
+                "engine_label": "巴菲特本地直连引擎（出图 + FRED宏观 + Kelly v2）" if st["connected"] else "巴菲特确定性出图引擎",
             })
         if not self._authorized():
             return

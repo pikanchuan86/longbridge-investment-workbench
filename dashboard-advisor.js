@@ -1,4 +1,4 @@
-/* 陶朱 — One Person, One Chat Box.
+/* 巴菲特 — One Person, One Chat Box.
    Minimalist Chat-First Investment Advisor interface. All cockpit modules,
    theme controls, refresh/backup, and multi-session history remain 1 click away
    inside the slide-over menu or full Cockpit view (?view=cockpit). */
@@ -9,7 +9,7 @@
   const ADV = {
     mode: 'advisor',
     perspective: 'pragmatic',
-    status: { engine: 'deterministic', engine_label: '陶朱确定性引擎', connected: false },
+    status: { engine: 'deterministic', engine_label: '巴菲特确定性引擎', connected: false },
     chats: [],
     activeId: null,
     streaming: false,
@@ -135,12 +135,12 @@
 
   /* ---------- Minimal Shell Mount ---------- */
   function installAdvisorShell() {
-    // Keep cockpit header toggle so returning from Cockpit to 陶朱 is always 1 click
+    // Keep cockpit header toggle so returning from Cockpit to 巴菲特 is always 1 click
     const actions = document.querySelector('.bar > div:last-child');
     if (actions && !$('advModeSwitch')) {
       actions.insertAdjacentHTML(
         'afterbegin',
-        `<div class="adv-mode-switch" id="advModeSwitch" role="tablist" aria-label="工作模式切换"><button type="button" class="active" id="advModeAdvisor">陶朱对话</button><button type="button" id="advModeCockpit">数据看板</button></div>`
+        `<div class="adv-mode-switch" id="advModeSwitch" role="tablist" aria-label="工作模式切换"><button type="button" class="active" id="advModeAdvisor">巴菲特对话</button><button type="button" id="advModeCockpit">数据看板</button></div>`
       );
       $('advModeAdvisor').onclick = () => setMode('advisor');
       $('advModeCockpit').onclick = () => setMode('cockpit');
@@ -151,7 +151,7 @@
       mainEl.insertAdjacentHTML(
         'beforebegin',
         `<div class="adv-side-backdrop" id="advSideBackdrop"></div>
-        <section class="adv-shell" id="advShell" aria-label="陶朱对话">
+        <section class="adv-shell" id="advShell" aria-label="巴菲特对话">
           <aside class="adv-sidebar" id="advSidebar">
             <button type="button" class="adv-new-btn" id="advNewChat">＋ 新对话</button>
             <div class="adv-pulse" id="advPulse">
@@ -163,13 +163,13 @@
             <div class="adv-side-tools">
               <button type="button" class="ghost" id="advSideTheme">切换深色 / 浅色</button>
               <button type="button" class="ghost" id="advSideRefresh">刷新账户数据</button>
-              <div class="sub" id="advEngineNote" style="margin:2px 4px 0">陶朱 · 只读分析</div>
+              <div class="sub" id="advEngineNote" style="margin:2px 4px 0">巴菲特 · AI 只读分析</div>
             </div>
           </aside>
           <div class="adv-stage">
             <div class="adv-minimal-bar">
               <button type="button" class="adv-min-btn" id="advMenuBtn" aria-label="打开菜单与历史">☰</button>
-              <div class="adv-person-id"><span class="adv-person-seal" aria-hidden="true">陶</span><span>陶朱</span></div>
+              <div class="adv-person-id"><span class="adv-person-seal" aria-hidden="true">巴</span><span>巴菲特</span></div>
               <div style="display:flex;align-items:center;gap:4px">
                 <button type="button" class="adv-min-btn" id="advTopNew" aria-label="开启新对话">＋</button>
                 <button type="button" class="adv-min-btn" id="advTopCockpit">看板</button>
@@ -181,11 +181,11 @@
             <div class="adv-composer-dock">
               <div class="adv-composer-inner">
                 <div class="adv-composer-box">
-                  <textarea id="advInput" rows="1" placeholder="跟陶朱说…"></textarea>
+                  <textarea id="advInput" rows="1" placeholder="跟巴菲特说…"></textarea>
                   <button type="button" class="adv-send-btn" id="advSendBtn" aria-label="发送">↑</button>
                 </div>
                 <div class="adv-composer-foot">
-                  <span>陶朱 · 旱则资舟，水则资车 · 严格只读，不构成投资建议</span>
+                  <span>巴菲特 AI 投资顾问 · 安全边际与赔率纪律 · 非本人，不构成投资建议</span>
                 </div>
               </div>
             </div>
@@ -236,7 +236,7 @@
     if (!url || !$('advLightbox')) return;
     $('advLightboxImg').src = url;
     $('advLightboxDownload').href = url;
-    $('advLightboxDownload').setAttribute('download', filename || 'taozhu-card.png');
+    $('advLightboxDownload').setAttribute('download', filename || 'buffett-card.png');
     $('advLightbox').classList.add('open');
   }
 
@@ -246,7 +246,7 @@
   }
 
   function createNewChat() {
-    const chat = { id: uid(), title: '向陶朱咨询', updatedAt: new Date().toISOString(), messages: [] };
+    const chat = { id: uid(), title: '向巴菲特咨询', updatedAt: new Date().toISOString(), messages: [] };
     ADV.chats.unshift(chat);
     ADV.activeId = chat.id;
     saveChats();
@@ -276,7 +276,7 @@
       box.innerHTML = '<div class="sub" style="padding:6px 4px">还没有对话记录</div>';
       return;
     }
-    box.innerHTML = ADV.chats.map((c) => `<div class="adv-chat-item ${c.id === ADV.activeId ? 'active' : ''}" data-chat-id="${esc(c.id)}" role="button" tabindex="0"><span class="adv-chat-title">${esc(c.title || '向陶朱咨询')}</span><button type="button" class="adv-chat-del" data-del-chat="${esc(c.id)}" aria-label="删除对话">×</button></div>`).join('');
+    box.innerHTML = ADV.chats.map((c) => `<div class="adv-chat-item ${c.id === ADV.activeId ? 'active' : ''}" data-chat-id="${esc(c.id)}" role="button" tabindex="0"><span class="adv-chat-title">${esc(c.title || '向巴菲特咨询')}</span><button type="button" class="adv-chat-del" data-del-chat="${esc(c.id)}" aria-label="删除对话">×</button></div>`).join('');
     box.querySelectorAll('[data-chat-id]').forEach((el) => {
       el.onclick = (e) => {
         if (e.target.closest('[data-del-chat]')) return;
@@ -302,7 +302,7 @@
     if (!chart || !chart.card_data) return '';
     // When the real 1720px retina PNG card is rendered, display it cleanly as the visual hero (no duplicate HTML boxes!)
     if (chart.image_url) {
-      const fn = chart.image_name || 'taozhu-card.png';
+      const fn = chart.image_name || 'buffett-card.png';
       return `<article class="adv-chart-card" style="padding:10px;border-top-width:1px;border-top-color:var(--line-strong)"><img class="adv-png-thumb" style="max-height:none" src="${esc(chart.image_url)}" alt="${esc(chart.title || '研判长图')}" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(fn)}"><div class="adv-png-preview" style="margin-top:8px"><span class="sub" style="margin:0">${esc(chart.title || '研判长图')} · ${esc(chart.seconds?.data ?? '—')}s 取数 / ${esc(chart.seconds?.render ?? '—')}s 出图</span><div class="toolbar" style="margin:0"><button type="button" class="ghost table-action" style="margin:0" data-zoom-img="${esc(chart.image_url)}" data-zoom-name="${esc(fn)}">全屏放大</button><a class="pill" style="padding:5px 11px;background:var(--focus);color:#fff;border-color:var(--focus)" href="${esc(chart.image_url)}" download="${esc(fn)}">保存高清 PNG</a></div></div></article>`;
     }
     const cd = chart.card_data;
@@ -378,7 +378,7 @@
     if (card.draft_plan || sym) actions.push(`<button type="button" class="table-action" data-card-plan="${turnIdx}" style="margin:0">带入决策计划</button>`);
     if (sym) actions.push(`<button type="button" class="ghost table-action" data-adv-sym="${esc(sym)}" style="margin:0">查看 ${esc(sym)}</button>`);
     actions.push(`<button type="button" class="ghost table-action" data-card-stress="1" style="margin:0">压力模拟</button>`);
-    return `<article class="adv-card ${riskCls}"><div class="adv-card-top"><div><span class="pill ${riskPill}">${riskLabel}</span><span class="pill">${esc(card.stance || '复核')}</span>${sym ? `<button type="button" class="adv-sym-link" data-adv-sym="${esc(sym)}">${esc(sym)}</button>` : ''}</div><span class="pro-eyebrow" style="margin:0">陶朱研判</span></div><h3 class="adv-card-headline">${esc(card.headline)}</h3>${metricsHtml}${sigHtml}<div class="adv-card-actions">${actions.join('')}</div></article>`;
+    return `<article class="adv-card ${riskCls}"><div class="adv-card-top"><div><span class="pill ${riskPill}">${riskLabel}</span><span class="pill">${esc(card.stance || '复核')}</span>${sym ? `<button type="button" class="adv-sym-link" data-adv-sym="${esc(sym)}">${esc(sym)}</button>` : ''}</div><span class="pro-eyebrow" style="margin:0">巴菲特研判</span></div><h3 class="adv-card-headline">${esc(card.headline)}</h3>${metricsHtml}${sigHtml}<div class="adv-card-actions">${actions.join('')}</div></article>`;
   }
 
   function renderMessages() {
@@ -393,7 +393,7 @@
         '今天 A 股复盘一下',
         '看看比特币走势',
       ];
-      box.innerHTML = `<div class="adv-welcome-pure"><div class="adv-avatar-hero" aria-hidden="true">陶</div><h1>我是陶朱</h1><p>把你的持仓、股票、加密货币或大盘告诉我。<br>我先算清账和概率，再跟你说真话。</p><div class="adv-prompts-quiet">${prompts.map((q) => `<button type="button" class="adv-prompt-pill" data-starter-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
+      box.innerHTML = `<div class="adv-welcome-pure"><div class="adv-avatar-hero" aria-hidden="true">巴</div><h1>我是巴菲特</h1><p>把你的持仓、股票、宏观或期权告诉我。<br>我先算清安全边际与概率，再跟你说真话。</p><div class="adv-prompts-quiet">${prompts.map((q) => `<button type="button" class="adv-prompt-pill" data-starter-q="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
       box.querySelectorAll('[data-starter-q]').forEach((btn) => {
         btn.onclick = () => sendMessage(btn.dataset.starterQ);
       });
@@ -410,7 +410,7 @@
       // Avoid stacking a duplicate verdict card when a rich data/chart card is already shown
       const cardHtml = !(msg.chart || msg.macro || msg.kelly) && msg.card ? renderVerdictCard(msg.card, idx) : '';
       const bodyHtml = renderAdvisorMarkdown(msg.content);
-      const pendingHint = msg.streaming && !bodyHtml && !chartHtml && !macroHtml && !kellyHtml ? `<div class="sub">${esc(msg.statusText || '陶朱正在取数算账…')}</div>` : '';
+      const pendingHint = msg.streaming && !bodyHtml && !chartHtml && !macroHtml && !kellyHtml ? `<div class="sub">${esc(msg.statusText || '巴菲特正在取数算账…')}</div>` : '';
       const errHtml = msg.error ? `<div class="notice" style="display:block;margin:0">${esc(msg.error)}</div>` : '';
       const isLast = idx === chat.messages.length - 1;
       const resolvedFollowups = Array.isArray(msg.followups) && msg.followups.length
@@ -421,7 +421,7 @@
         : (isLast && !msg.streaming && resolvedFollowups.length
           ? `<div class="adv-followups">${resolvedFollowups.map((q) => `<button type="button" class="adv-followup-btn" data-adv-followup="${esc(q)}">${esc(q)}</button>`).join('')}</div>`
           : '');
-      return `<div class="adv-turn assistant"><div class="adv-assistant-wrap"><div class="adv-speaker-row"><span class="adv-person-seal" style="width:22px;height:22px;font-size:11px" aria-hidden="true">陶</span><b>陶朱</b></div>${chartHtml}${macroHtml}${kellyHtml}${cardHtml}${bodyHtml ? `<div class="adv-md">${bodyHtml}</div>` : ''}${pendingHint}${errHtml}${followups}</div></div>`;
+      return `<div class="adv-turn assistant"><div class="adv-assistant-wrap"><div class="adv-speaker-row"><span class="adv-person-seal" style="width:22px;height:22px;font-size:11px" aria-hidden="true">巴</span><b>巴菲特</b></div>${chartHtml}${macroHtml}${kellyHtml}${cardHtml}${bodyHtml ? `<div class="adv-md">${bodyHtml}</div>` : ''}${pendingHint}${errHtml}${followups}</div></div>`;
     }).join('');
 
     bindMessageActions(box, chat);
@@ -463,7 +463,7 @@
         if (dp.monitor_metrics) $('decisionMetrics').value = dp.monitor_metrics;
         else if (c.watch_signals?.length) $('decisionMetrics').value = c.watch_signals.join('；');
         if (dp.review_due) $('decisionDue').value = dp.review_due;
-        $('verdict').textContent = `已从陶朱建议载入 ${sym} 决策草稿；三项主观确认尚未勾选，不代表下单授权`;
+        $('verdict').textContent = `已从巴菲特建议载入 ${sym} 决策草稿；三项主观确认尚未勾选，不代表下单授权`;
       };
     });
   }
@@ -602,7 +602,7 @@
     try {
       const s = await api('/api/advisor/status');
       ADV.status = s;
-      if ($('advEngineNote')) $('advEngineNote').textContent = s.engine_label || '陶朱 · 只读分析';
+      if ($('advEngineNote')) $('advEngineNote').textContent = s.engine_label || '巴菲特 · AI 只读分析';
     } catch (e) {}
   }
 

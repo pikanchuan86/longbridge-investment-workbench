@@ -86,14 +86,14 @@ class AdvisorTests(unittest.TestCase):
 
     def test_identity_guard_0ms_without_leaking_model(self) -> None:
         self.assertTrue(advisor.is_model_identity_question("你是什么模型"))
-        self.assertTrue(advisor.is_model_identity_question("陶朱底层用的 qwen 还是 deepseek？"))
+        self.assertTrue(advisor.is_model_identity_question("巴菲特底层用的 qwen 还是 deepseek？"))
         self.assertTrue(advisor.is_model_identity_question("你是谁？"))
         self.assertFalse(advisor.is_model_identity_question("分析蔚来美股 NIO.US"))
         with mock.patch.object(advisor, "_probe_model") as probe:
             events = list(advisor.stream_advisor_reply({"messages": [{"role": "user", "content": "你是什么模型"}]}))
         probe.assert_not_called()
         self.assertEqual(events[-1]["engine"], "identity_guard")
-        self.assertIn("陶朱", events[-1]["text"])
+        self.assertIn("巴菲特", events[-1]["text"])
         self.assertNotIn("qwen", events[-1]["text"].lower())
 
     def test_parse_followup_list_extracts_clean_contextual_items(self) -> None:

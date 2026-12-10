@@ -145,7 +145,7 @@ def ctx(dd, notes):
     cx["crypto_amt"] = money(k["amt"])
     cx["crypto_amt_ratio"] = k["amt"] / k["amt20"] if k["amt20"] else None
     import render as R
-    cx["wm"] = R.watermark_svg("陶朱 · 加密货币研判 · 非投资建议 · 出图 %s" % dd["generated_hm"])
+    cx["wm"] = R.watermark_svg("巴菲特 · 加密货币研判 · 非投资建议 · 出图 %s" % dd["generated_hm"])
     cx["srcs"] = "Binance 公开日 K（%s/USDT，%s 起 %d 根，UTC 日界）" % (dd["symbol"].split(".")[0], dd["first_date"], dd["bars_total"])
     return cx
 

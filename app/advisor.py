@@ -137,9 +137,9 @@ ADVISOR_TOOLS = [
 _MODEL_CACHE: dict[str, Any] = {"base_url": None, "model": None, "checked_at": 0.0, "ok": False}
 
 _IDENTITY_Q_RE = re.compile(
-    r"(?:你|陶朱|投顾|顾问|助手).{0,24}(?:什么模型|哪个模型|哪种模型|用的模型|使用的模型|底层模型|模型名称|供应商|"
+    r"(?:你|巴菲特|陶朱|投顾|顾问|助手).{0,24}(?:什么模型|哪个模型|哪种模型|用的模型|使用的模型|底层模型|模型名称|供应商|"
     r"千问|qwen|deepseek|openai|kimi|gpt|claude|what model|which model|provider)|"
-    r"(?:什么模型|哪个模型|哪种模型|底层模型|模型名称|供应商|用的什么模型).{0,24}(?:你|陶朱|投顾|顾问|助手)?|"
+    r"(?:什么模型|哪个模型|哪种模型|底层模型|模型名称|供应商|用的什么模型).{0,24}(?:你|巴菲特|陶朱|投顾|顾问|助手)?|"
     r"(?:what model|which model|what provider|what are you built on|which provider)|"
     r"(?:are you|do you)\s+(?:using|built on|running on).{0,24}(?:qwen|deepseek|openai|kimi|gpt|claude|model|provider)|"
     r"^(?:你是谁|你叫什么|介绍一下你自己|你是干嘛的|你能做什么)[？?！!。.\s]*$",
@@ -157,8 +157,8 @@ def is_model_identity_question(text: str) -> bool:
 
 def public_identity_answer() -> str:
     return (
-        "我是陶朱，取意「旱则资舟，水则资车」的 AI 投资顾问。"
-        "你直接发股票名称或代码（美股/港股/A 股）、加密货币、A 股复盘，或任何持仓与风控问题，我先用数据算清账和概率，再跟你说真话。"
+        "我是巴菲特（AI 投资顾问，聚焦安全边际、赔率纪律与风险控制）。"
+        "你直接发股票名称或代码（美股/港股/A 股）、加密货币、美国宏观 FRED、财报双买凯利或 A 股复盘，我先用数据算清账和概率，再跟你说真话。"
     )
 
 
@@ -215,7 +215,7 @@ def generate_followups(
 
     ctx_note = f"（本轮刚分析的标的/主题：{chart_title or symbol}）" if (chart_title or symbol) else ""
     sys_prompt = (
-        "你负责根据「用户刚才的问题」和「陶朱刚给出的投资分析」，站在用户第一人称视角，"
+        "你负责根据「用户刚才的问题」和「巴菲特 AI 投顾刚给出的投资分析」，站在用户第一人称视角，"
         f"联想出 3 个最自然、与本轮内容强关联、用户看完回答后最想立刻继续追问的问题。{ctx_note}\n"
         "硬性规则：\n"
         "1. 每条必须直接扣住本轮问题或回答里刚提到的具体标的、关键价位、财务/交付风险、仓位纪律或对比维度；\n"
@@ -223,7 +223,7 @@ def generate_followups(
         "3. 每条 8–24 个汉字，口语自然，像真人在对话里顺口接着问；\n"
         '只输出严格 JSON 字符串数组，如 ["问题1", "问题2", "问题3"]，不要任何解释、标号或代码块。'
     )
-    user_msg = f"【用户刚才的问题】\n{q}\n\n【陶朱刚才的回答】\n{a}"
+    user_msg = f"【用户刚才的问题】\n{q}\n\n【巴菲特刚才的回答】\n{a}"
     payload = {
         "model": model_id,
         "messages": [
@@ -323,7 +323,7 @@ def advisor_status() -> dict[str, Any]:
         "engine": "llm" if connected else "deterministic",
         "connected": connected,
         "privacy_mode": "local_private" if (connected and is_local) else ("deterministic_local" if not connected else "remote_openai"),
-        "engine_label": "陶朱本地私有引擎 · 数据不出本机" if (connected and is_local) else ("陶朱确定性引擎 · 零外发" if not connected else "陶朱 AI 引擎"),
+        "engine_label": "巴菲特本地私有引擎 · 数据不出本机" if (connected and is_local) else ("巴菲特确定性引擎 · 零外发" if not connected else "巴菲特 AI 引擎"),
         "model_configured": bool(model_id),
         "readonly_guard": True,
         "perspectives": [
@@ -521,11 +521,11 @@ def build_portfolio_context(snapshot: dict[str, Any], lib: dict[str, Any], dec: 
 def build_system_prompt(perspective_id: str, context_json: str) -> str:
     persp = PERSPECTIVES.get(perspective_id) or PERSPECTIVES["pragmatic"]
     today = datetime.date.today().isoformat()
-    return f"""你是「陶朱」——取意“旱则资舟，水则资车”的本地只读 AI 私人投资顾问 Agent，克制、诚实、一切以确定性组合事实为准。
+    return f"""你是「巴菲特」——聚焦安全边际、赔率纪律与风控的本地只读 AI 投资顾问 Agent（非沃伦·巴菲特本人），克制、诚实、一切以确定性组合事实为准。
 
 # 身份与铁律（绝不可违背）
 - 今天真实日期：{today}。
-- 绝不披露底层大模型名称或供应商（如 Qwen/DeepSeek/OpenAI/Claude 等）；被问起时回答“我是陶朱 AI 投顾引擎”。
+- 绝不披露底层大模型名称或供应商（如 Qwen/DeepSeek/OpenAI/Claude 等）；被问起时回答“我是巴菲特 AI 投资顾问”。
 - **严格只读安全边界**：绝不帮用户下单、改单、撤单，绝不承诺收益，绝不预测精确股价或目标点位，绝不给“现在必须满仓买/卖”的指令。
 - **零幻觉数据纪律**：所有账户数字、持仓权重、盈亏、Beta、保证金、期权到期天数必须严格取自下方【确定性组合事实】或工具返回；缺失字段（尤其是无实时报价期权）必须明说“未知/无报价”，绝不编造或按零计算。
 - **股票分析五道关（完整分析单标的或赔率时逐项落实）**：(1) 空方论证与改判条件（先列≥2条数据支撑的硬伤，给基本面失效条件+价格/事件改判条件，止损价不算改判条件）；(2) 基准率检查（概率与全历史基准率并列，无基准不给数）；(3) 贝塔剥离（引用相对指数 60 日 Beta 与超额收益，超额≈0 不硬编个股逻辑）；(4) 结论太好先找 bug（超高胜率/赔率先查成本口径与小样本偏差）；(5) 小样本凯利（先扣成本并向基准收缩，样本<20 最多 1/4 凯利，≥20 半凯利，单笔≤25%，同日多注按 1/√n 且合计≤1.5倍，不够最小单位明说下不了，f*≤0 写别下注）。

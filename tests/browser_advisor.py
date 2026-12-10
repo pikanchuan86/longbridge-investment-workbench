@@ -1,4 +1,4 @@
-"""Playwright E2E suite for 陶朱 — One Person, One Chat Box minimalist Advisor mode."""
+"""Playwright E2E suite for 巴菲特 — One Person, One Chat Box minimalist Advisor mode."""
 import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     assert page.locator("#decisionSymbol").input_value() == "AAPL.US"
     assert not page.locator("#circle").is_checked()
 
-    # 5. Return to 陶朱 via top toggle + open slide-over menu to verify history
+    # 5. Return to 巴菲特 via top toggle + open slide-over menu to verify history
     page.locator("#advModeAdvisor").click()
     assert page.evaluate("document.body.classList.contains('adv-chat-mode')")
     page.locator("#advMenuBtn").click()
@@ -67,4 +67,4 @@ with sync_playwright() as p:
 
     assert not errors, errors
     browser.close()
-print("PASS: 陶朱 pure one-person one-chat-box welcome, streaming card, drawer, decision handoff, menu history, 390px mobile zero-overflow")
+print("PASS: 巴菲特 pure one-person one-chat-box welcome, streaming card, drawer, decision handoff, menu history, 390px mobile zero-overflow")

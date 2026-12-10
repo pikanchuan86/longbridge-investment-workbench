@@ -77,7 +77,7 @@
 </div>
 
 <div class="foot">
-  <div>数据源：{{ sources }}<br>同形态样本：上证 {{ hist.since }} 起全历史日 K · 陶朱确定性引擎</div>
+  <div>数据源：{{ sources }}<br>同形态样本：上证 {{ hist.since }} 起全历史日 K · 巴菲特 AI 确定性引擎</div>
   <div class="r">行情时点 <b>{{ d.quote_time }}</b> ｜ 出图 <b>{{ d.date[5:] if false else d.generated_at[5:10] }} {{ d.generated_hm }}</b><br><span class="disc">仅为数据复盘，不构成投资建议</span></div>
 </div>
 {% if d.errors %}<div class="err">未取到：{% for e in d.errors %}{{ e.src }}{% if not loop.last %}；{% endif %}{% endfor %}</div>{% endif %}

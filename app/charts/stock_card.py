@@ -435,7 +435,7 @@ def ctx(dd, notes):
         "layer_text": Markup(rich(notes.get("layer_comment") or "")) if notes.get("layer_comment") else "",
         "layer_auto": dd["auto"]["layer"], "core": Markup(rich(notes.get("core") or "")) if notes.get("core") else "",
         "backtest": dd["auto"]["backtest"], "srcs": srcs, "money": money,
-        "wm": R.watermark_svg("陶朱 · 个股研判 · 非投资建议 · 出图 %s" % dd["generated_hm"]),
+        "wm": R.watermark_svg("巴菲特 · 个股研判 · 非投资建议 · 出图 %s" % dd["generated_hm"]),
     }
 
 

@@ -63,11 +63,11 @@
 
   /* ---------- Header & Global Chrome ---------- */
   function installChrome() {
-    document.title = '陶朱 · 投资顾问 Agent';
+    document.title = '巴菲特 · AI 投资顾问';
     const brand = document.querySelector('.brand');
     const stamp = $('stamp');
     if (brand && stamp && !brand.querySelector('.brand-mark')) {
-      brand.innerHTML = `<span class="brand-mark" aria-hidden="true">陶</span><span class="brand-copy"><span class="brand-title-row"><span>陶朱</span><span class="brand-badge">AI 投顾 · 只读</span></span></span>`;
+      brand.innerHTML = `<span class="brand-mark" aria-hidden="true">巴</span><span class="brand-copy"><span class="brand-title-row"><span>巴菲特</span><span class="brand-badge">AI 投顾 · 只读</span></span></span>`;
       brand.querySelector('.brand-copy').appendChild(stamp);
     }
 

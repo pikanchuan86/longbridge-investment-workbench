@@ -272,7 +272,7 @@ def ctx(dd, notes):
         "has_notes": bool(notes),
         "date_cn": "%s 年 %s" % (dd["date"][:4], dd["date"][5:]),
         "sources": " · ".join(srcs),
-        "wm": R.watermark_svg("陶朱 · A股复盘 · 非投资建议 · 出图 %s" % dd["generated_hm"]),
+        "wm": R.watermark_svg("巴菲特 · A股复盘 · 非投资建议 · 出图 %s" % dd["generated_hm"]),
         "fmt": C.fmt_price,
     }
 
