@@ -40,7 +40,7 @@ function switchDraft(symbol,prepare=false){
 prepareHolding=function(symbol){goTab('decision');switchDraft(symbol,true);};
 
 function installV4(){
-  document.title='格林厄姆 · 投资顾问 Agent';
+  document.title='陶朱 · 投资顾问 Agent';
   $('decisionSymbol').onchange=()=>switchDraft($('decisionSymbol').value,true);
   $('exitText').insertAdjacentHTML('afterend','<label>关联研报</label><input id="decisionReport" readonly placeholder="从研究库选择，可不关联"><label>监控指标、阈值与频率</label><textarea id="decisionMetrics" placeholder="例如：每季核对毛利率；低于指定阈值即复核投资理由"></textarea><label>下次复盘日期</label><input type="date" id="decisionDue">');
   for(const id of DRAFT_FIELDS)$(id).addEventListener('input',rememberDraft);
