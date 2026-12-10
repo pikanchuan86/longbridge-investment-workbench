@@ -481,9 +481,9 @@ def brief(dd):
         },
         "hist": [dd["history"]["n"], dd["history"]["level"]["code"]] + [
             {
-                "h": x["horizon"],
-                "med": x["median"],
-                "up": x["up_prob"],
+                "h": x.get("h"),
+                "med": x.get("median"),
+                "up": x.get("up_prob"),
                 "up_ci": x.get("up_ci"),
                 "base_up": (x.get("base_rate") or {}).get("up_prob"),
             }
